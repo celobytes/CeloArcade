@@ -368,6 +368,83 @@ html,body{
     }).catch(() => {});
   }
 
+  // ===== 0. I18N (PT / EN) =====
+  const I18N = {
+    pt: {
+      tGames: 'JOGOS', tPad: 'CONECTAR CONTROLE', tWifi: 'CONFIGURAR WI-FI', tLang: 'IDIOMA: PORTUGUES',
+      sound: 'SOM', all: 'TODOS', storage: 'ARMAZENAMENTO', addBtn: '+ ADICIONAR', homeBtn: 'INÍCIO',
+      pCat: 'Categoria', pNav: 'Navegar', pPlay: 'Jogar', pAdd: 'Adicionar', pDel: 'Deletar', pHome: 'Início',
+      addTitle: 'ADICIONAR JOGO (NES / SNES)', limit: 'LIMITE: 4.0 MB', phoneSend: 'ENVIAR PELO CELULAR',
+      addDesc: 'Escaneie o QR Code ao lado com o celular para enviar arquivos <b>.nes</b>, <b>.sfc</b> ou <b>.smc</b> direto para a TV — ou adicione pelo PC:',
+      pickFile: 'ESCOLHER ARQUIVO (PC)', pickDir: 'IMPORTAR PASTA roms/ (PC)', closeB: 'FECHAR (B)',
+      delTitle: 'DELETAR JOGO?', delSub: 'O espaço será liberado imediatamente para novos jogos.',
+      delYes: 'SIM, DELETAR', delNo: 'CANCELAR',
+      emuHint: 'START + SELECT = SAIR • 4:3 ORIGINAL', emuExit: 'SAIR AOS JOGOS',
+      dragHint: 'SOLTE OS JOGOS (.NES / .SFC / .SMC) AQUI!',
+      playTag: '► JOGAR', delTag: 'DELETAR', addCard: 'ADICIONAR JOGO', addSub: 'Celular (QR) ou PC',
+      qrTitle: 'CONECTAR CONTROLE NO CELULAR', qrSub: '1o CELULAR = JOGADOR 1   •   2o CELULAR = JOGADOR 2',
+      memFull: 'Memória quase cheia — delete um jogo (X)',
+      freeLbl: (f, s, n) => `Livre: ${f} • ~${s} SNES ou ~${n} NES`,
+      rxMsg: (n, p) => `Recebendo do celular: ${n} (${p}%)...`,
+      limHit: (a, k) => `Limite de 4 MB atingido! ${a} adicionado(s), ${k} não coube(ram) — delete algum jogo (X).`,
+      addedOk: (a) => `${a} jogo(s) adicionado(s) com sucesso!`
+    },
+    en: {
+      tGames: 'GAMES', tPad: 'CONNECT CONTROLLER', tWifi: 'WI-FI SETUP', tLang: 'LANGUAGE: ENGLISH',
+      sound: 'SOUND', all: 'ALL', storage: 'STORAGE', addBtn: '+ ADD', homeBtn: 'HOME',
+      pCat: 'Category', pNav: 'Navigate', pPlay: 'Play', pAdd: 'Add', pDel: 'Delete', pHome: 'Home',
+      addTitle: 'ADD GAME (NES / SNES)', limit: 'LIMIT: 4.0 MB', phoneSend: 'SEND FROM PHONE',
+      addDesc: 'Scan the QR Code with your phone to send <b>.nes</b>, <b>.sfc</b> or <b>.smc</b> files straight to the TV — or load from PC:',
+      pickFile: 'CHOOSE FILE (PC)', pickDir: 'IMPORT roms/ FOLDER (PC)', closeB: 'CLOSE (B)',
+      delTitle: 'DELETE GAME?', delSub: 'Storage space will be freed immediately for new games.',
+      delYes: 'YES, DELETE', delNo: 'CANCEL',
+      emuHint: 'START + SELECT = EXIT • 4:3 ORIGINAL', emuExit: 'EXIT TO GAMES',
+      dragHint: 'DROP YOUR GAMES (.NES / .SFC / .SMC) HERE!',
+      playTag: '► PLAY', delTag: 'DELETE', addCard: 'ADD GAME', addSub: 'Phone (QR) or PC',
+      qrTitle: 'CONNECT PHONE CONTROLLER', qrSub: '1st PHONE = PLAYER 1   •   2nd PHONE = PLAYER 2',
+      memFull: 'Storage almost full — delete a game (X)',
+      freeLbl: (f, s, n) => `Free: ${f} • ~${s} SNES or ~${n} NES`,
+      rxMsg: (n, p) => `Receiving from phone: ${n} (${p}%)...`,
+      limHit: (a, k) => `4 MB limit reached! ${a} added, ${k} skipped — delete a game (X) to free space.`,
+      addedOk: (a) => `${a} game(s) added successfully!`
+    }
+  };
+  let lang = 'pt';
+  try { const sv = localStorage.getItem('celoLang'); if (sv === 'en' || sv === 'pt') lang = sv; } catch (_) {}
+  const tr = () => I18N[lang];
+
+  function applyLangUI() {
+    const L = tr();
+    document.getElementById('catAll').childNodes[0].nodeValue = L.all + ' ';
+    document.getElementById('stTop').querySelector('span').textContent = L.storage;
+    document.getElementById('openAddBtn').textContent = L.addBtn;
+    document.getElementById('closeGamesBtn').textContent = L.homeBtn;
+    document.getElementById('dragOv').textContent = L.dragHint;
+    const prompts = document.querySelectorAll('.g-footer .prompt');
+    const pTexts = [L.pCat, L.pNav, L.pPlay, L.pAdd, L.pDel, L.pHome];
+    prompts.forEach((el, i) => { if (el.lastChild && pTexts[i]) el.lastChild.nodeValue = ' ' + pTexts[i]; });
+    addModal.querySelector('h3').textContent = L.addTitle;
+    addModal.querySelector('h3').nextElementSibling.textContent = L.limit;
+    addModal.querySelector('.qr-panel > div').textContent = L.phoneSend;
+    addModal.querySelector('.add-opts p').innerHTML = L.addDesc;
+    document.getElementById('addFileBtn').textContent = L.pickFile;
+    document.getElementById('addDirBtn').textContent = L.pickDir;
+    document.getElementById('closeAddBtn').textContent = L.closeB;
+    delModal.querySelector('h3').textContent = L.delTitle;
+    delNameEl.nextElementSibling.textContent = L.delSub;
+    delYesBtn.textContent = L.delYes;
+    delNoBtn.textContent = L.delNo;
+    document.querySelector('.emu-bar span + div span').textContent = L.emuHint;
+    document.getElementById('exitEmuBtn').textContent = L.emuExit;
+    if (gamesView.classList.contains('show')) { updateStorageUI(cachedRoms); renderRomGrid(); }
+  }
+  function setLanguage(next, broadcast = true) {
+    lang = next === 'en' ? 'en' : 'pt';
+    try { localStorage.setItem('celoLang', lang); } catch (_) {}
+    applyLangUI();
+    if (broadcast && ws && ws.readyState === 1) ws.send('LANG:' + lang);
+  }
+
   // ===== 1. OFFLINE QR MATRIX BUILDER =====
   const QR = (() => {
     const CAP_L = [0, 17, 32, 53, 78, 106];
@@ -723,8 +800,8 @@ html,body{
     document.getElementById('barNes').style.width = nesPct.toFixed(2) + '%';
     document.getElementById('barSnes').style.width = snesPct.toFixed(2) + '%';
     document.getElementById('stCap').textContent = free < 128 * 1024
-      ? 'Memória quase cheia — delete um jogo (X)'
-      : `Livre: ${fmtSize(free)} • ~${freeSnes} SNES ou ~${freeNes} NES`;
+      ? tr().memFull
+      : tr().freeLbl(fmtSize(free), freeSnes, freeNes);
   }
 
   function updateGridFocus() {
@@ -778,8 +855,8 @@ html,body{
           <div class="cart-stripe" style="background:${hashAccent(title)}"></div>
           <div class="cart-title"></div>
           <div class="cart-foot">
-            <span class="cart-play">► JOGAR</span>
-            <button class="cart-del" type="button">DELETAR</button>
+            <span class="cart-play">${tr().playTag}</span>
+            <button class="cart-del" type="button">${tr().delTag}</button>
           </div>
         </div>`;
       card.querySelector('.cart-title').textContent = title;
@@ -794,7 +871,7 @@ html,body{
     const addCard = document.createElement('div');
     addCard.className = 'cart add-card';
     addCard.dataset.action = 'add';
-    addCard.innerHTML = `<div class="add-plus">+</div><div style="font-size:14px;font-weight:900">ADICIONAR JOGO</div><div style="font-size:11px;opacity:.8">Celular (QR) ou PC</div>`;
+    addCard.innerHTML = `<div class="add-plus">+</div><div style="font-size:14px;font-weight:900">${tr().addCard}</div><div style="font-size:11px;opacity:.8">${tr().addSub}</div>`;
     const addIdx = gridCards.length;
     addCard.addEventListener('mouseenter', () => { gridIdx = addIdx; updateGridFocus(); });
     addCard.addEventListener('click', openAddModal);
@@ -876,9 +953,9 @@ html,body{
     }
     await refreshRomLibrary();
     if (skipped > 0) {
-      showBanner(`Limite de 4 MB atingido! ${added} adicionado(s), ${skipped} não coube(ram) — delete algum jogo (X) para liberar espaço.`, 4500);
+      showBanner(tr().limHit(added, skipped), 4500);
     } else if (added > 0) {
-      showBanner(`${added} jogo(s) adicionado(s) com sucesso!`, 2500);
+      showBanner(tr().addedOk(added), 2500);
     }
   }
 
@@ -1067,6 +1144,8 @@ html,body{
       if (m.startsWith('B:')) {
         const pts = m.split(':'), sl = parseInt(pts[1], 10), mk = parseInt(pts[2], 10) || 0;
         if (sl === 1 || sl === 2) { padNet[sl] = mk; SFX.unlock(); }
+      } else if (m.startsWith('LANG:')) {
+        setLanguage(m.slice(5), false);
       } else if (m === 'CMD:HOME') {
         if (activeEmu) {
           sendPadMode('SNES');
@@ -1203,7 +1282,7 @@ html,body{
 
   let titleIdx = 0, showPadQR = false, hotSpots = [];
   const titleClouds = [{ x: 140, y: 70 }, { x: 580, y: 50 }, { x: 980, y: 95 }];
-  const titleItems = ['JOGOS', 'CONECTAR CONTROLE', 'CONFIGURAR WI-FI'];
+  const getTitleItems = () => [tr().tGames, tr().tPad, tr().tWifi, tr().tLang];
   function addHot(x, y, w, h, fn) { hotSpots.push({ x, y, w, h, fn }); }
 
   cv.addEventListener('click', (e) => {
@@ -1221,6 +1300,7 @@ html,body{
     if (idx === 0) openGamesView();
     else if (idx === 1) showPadQR = true;
     else if (idx === 2) location.href = '/wifi';
+    else if (idx === 3) setLanguage(lang === 'pt' ? 'en' : 'pt', true);
   }
 
   function drawTitle(t) {
@@ -1235,20 +1315,20 @@ html,body{
     ctx.fillStyle = '#d49017'; ctx.fillRect(1108, 512, 72, 36);
     pxText('>', 1144, 530, 26, '#e63946', null, 'center', null);
 
-    pxText('CELO ARCADE', W / 2, 118, 76, '#ffd447', '#d49017', 'center');
-    pxText('NINTENDO (NES)  •  SUPER NINTENDO (SNES)', W / 2, 176, 20, '#ffffff', null, 'center');
+    pxText('CELO ARCADE', W / 2, 114, 74, '#ffd447', '#d49017', 'center');
+    pxText('NINTENDO (NES)  •  SUPER NINTENDO (SNES)', W / 2, 170, 19, '#ffffff', null, 'center');
 
-    titleItems.forEach((lbl, i) => {
-      const y = 236 + i * 86, sel = i === titleIdx;
-      stoneBox(410, y, 460, 64, sel, '#a6b4c8', '#dce5f2', '#6a7890', (sel ? '► ' : '') + lbl, 24);
-      addHot(410, y, 460, 64, () => { titleIdx = i; runTitleAction(i); });
+    getTitleItems().forEach((lbl, i) => {
+      const y = 212 + i * 74, sel = i === titleIdx;
+      stoneBox(410, y, 460, 58, sel, '#a6b4c8', '#dce5f2', '#6a7890', (sel ? '► ' : '') + lbl, 22);
+      addHot(410, y, 460, 58, () => { titleIdx = i; runTitleAction(i); });
     });
 
     const p1Txt = conn.gp1 ? 'GAMEPAD' : (conn.p1 ? 'ONLINE' : 'OFF');
     const p2Txt = conn.gp2 ? 'GAMEPAD' : (conn.p2 ? 'ONLINE' : 'OFF');
     pxText(`P1: ${p1Txt}   P2: ${p2Txt}`, 28, 668, 22, (conn.p1 || conn.p2 || conn.gp1 || conn.gp2) ? '#9ef763' : '#ffd447', null, 'left');
     pxText(`${location.host}`, W / 2, 668, 22, '#ffffff', null, 'center');
-    pxText(`SOM: ${SFX.isOn() ? 'ON' : 'OFF'}`, W - 28, 668, 22, '#ffd447', null, 'right');
+    pxText(`${tr().sound}: ${SFX.isOn() ? 'ON' : 'OFF'}`, W - 28, 668, 22, '#ffd447', null, 'right');
     addHot(W - 180, 640, 170, 60, () => SFX.toggle());
     addHot(16, 640, 340, 60, () => { showPadQR = true; SFX.select(); });
   }
@@ -1257,15 +1337,16 @@ html,body{
     const url = location.origin + '/controle';
     ctx.fillStyle = 'rgba(27,34,54,0.78)'; ctx.fillRect(0, 0, W, H);
     stoneBox(290, 60, 700, 600, false, '#d9e4f0', '#ffffff', '#6a7890');
-    pxText('CONECTAR CONTROLE NO CELULAR', W / 2, 114, 27, '#ffd447', '#d49017', 'center');
-    pxText('1o CELULAR = JOGADOR 1   •   2o CELULAR = JOGADOR 2', W / 2, 156, 17, '#1b2236', null, 'center', null);
+    pxText(tr().qrTitle, W / 2, 114, 27, '#ffd447', '#d49017', 'center');
+    pxText(tr().qrSub, W / 2, 156, 17, '#1b2236', null, 'center', null);
     QR.draw(url, W / 2 - 135, 190, 270);
     pxText(url, W / 2, 498, 24, '#14689c', null, 'center', null);
     pxText(`P1: ${conn.p1 ? 'ONLINE' : 'OFFLINE'}   |   P2: ${conn.p2 ? 'ONLINE' : 'OFFLINE'}`, W / 2, 538, 19, '#2b8524', null, 'center', null);
-    stoneBox(W / 2 - 130, 574, 260, 52, true, '#f5c542', '#ffea85', '#b88214', 'FECHAR (B)', 22);
+    stoneBox(W / 2 - 130, 574, 260, 52, true, '#f5c542', '#ffea85', '#b88214', tr().closeB, 22);
     addHot(0, 0, W, H, () => { showPadQR = false; SFX.blip(); });
   }
 
+  applyLangUI();
   if (location.search.includes('games=1')) openGamesView();
 
   // ===== 8. MAIN LOOP (2D GRID GAMEPAD NAV + MODALS + NES/SNES) =====
@@ -1354,8 +1435,9 @@ html,body{
       if (anyPressed(BIT.A | BIT.B | BIT.START | BIT.MENU)) { showPadQR = false; SFX.blip(); }
     } else {
       titleClouds.forEach(c => { c.x += 22 * dt; if (c.x > W + 40) c.x = -120; });
-      if (anyPressed(BIT.D)) { titleIdx = (titleIdx + 1) % titleItems.length; SFX.blip(); }
-      if (anyPressed(BIT.U)) { titleIdx = (titleIdx + titleItems.length - 1) % titleItems.length; SFX.blip(); }
+      const tiLen = getTitleItems().length;
+      if (anyPressed(BIT.D)) { titleIdx = (titleIdx + 1) % tiLen; SFX.blip(); }
+      if (anyPressed(BIT.U)) { titleIdx = (titleIdx + tiLen - 1) % tiLen; SFX.blip(); }
       if (anyPressed(BIT.A | BIT.START)) runTitleAction(titleIdx);
       drawTitle(t);
     }

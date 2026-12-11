@@ -1,22 +1,22 @@
-# Pasta de ROMs (Nintendo NES & Super Nintendo SNES)
+# ROMs Folder (Nintendo NES & Super Nintendo SNES)
 
-Organize seus jogos nesta pasta nas duas categorias suportadas pelo Celo Arcade:
+> **No commercial games/ROMs are included in this repository.** Place your own legally obtained ROM files in the subfolders below:
 
 ```text
 roms/
-├── Nintendo (NES)/          # Arquivos .nes
-└── Super Nintendo (SNES)/   # Arquivos .sfc e .smc
+├── Nintendo (NES)/          # .nes files
+└── Super Nintendo (SNES)/   # .sfc and .smc files
 ```
 
-## Como adicionar jogos no Celo Arcade
+## How to Load Games into Celo Arcade
 
-1. **Pelo PC (1 clique para importar toda a pasta `roms/`)**:
-   - Abra o Celo Arcade no navegador (`http://192.168.1.200/` ou `http://celoarcade.local/`).
-   - Entre em **JOGOS** e clique em **`+ IMPORTAR PASTA roms/`** (ou **`+ ADICIONAR ROM`** / arraste os arquivos na tela).
-   - Os jogos são separados automaticamente nas categorias **Nintendo (NES)** e **Super Nintendo (SNES)**.
+1. **From PC (1-click folder import)**:
+   - Open Celo Arcade in your browser (`http://192.168.1.200/` or `http://celoarcade.local/`).
+   - Go to **JOGOS** → **`+ ADICIONAR`** → **`IMPORTAR PASTA roms/ (PC)`** (or drag & drop files directly onto the window).
+   - Games are automatically sorted into **NES** and **SNES** categories (up to the 4 MB storage limit).
 
-2. **Pelo Celular (ideal para Smart TV)**:
-   - Em **JOGOS**, clique em **`QR ENVIAR PELO CELULAR`** (abre `/rom` no celular).
-   - Escolha o arquivo `.nes`, `.sfc` ou `.smc` no celular — ele é enviado via Wi-Fi pelo ESP32-C3 direto para a TV.
+2. **From Smartphone (ideal for Smart TVs)**:
+   - Open **JOGOS** → **`+ ADICIONAR`** on your TV and scan the **`/rom`** QR Code with your phone.
+   - Pick any `.nes`, `.sfc`, or `.smc` file on your phone — it streams over Wi-Fi through the ESP32-C3 straight to the TV!
 
-> **Nota sobre GitHub:** o `.gitignore` ignora automaticamente arquivos `*.nes`, `*.sfc`, `*.smc` e `*.zip` em qualquer subpasta de `roms/` para evitar o envio de ROMs comerciais com copyright.
+*(All `*.nes`, `*.sfc`, `*.smc`, and `*.zip` files inside this folder are automatically ignored by `.gitignore`.)*

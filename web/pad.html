@@ -359,6 +359,39 @@ body.snes .btn-b{
   let slot = 0;
   let vibEnabled = true;
   let snesMode = true;
+  let lang = 'pt';
+  try { const sv = localStorage.getItem('celoLang'); if (sv === 'en' || sv === 'pt') lang = sv; } catch (_) {}
+  const PL = {
+    pt: {
+      home: 'INÍCIO', swap: 'LADO', vib: 'VIBRA', fs: 'TELA CHEIA', mode: 'MODO',
+      p1: 'JOGADOR 1', p2: 'JOGADOR 2', spec: 'ESPECTADOR',
+      romH: 'ENVIAR JOGO PARA A TV', romP: 'Escolha um arquivo <b>.nes</b> (Nintendo) ou <b>.sfc / .smc</b> (Super Nintendo) do seu celular.',
+      pick: 'ESCOLHER JOGO DO CELULAR', goPad: 'USAR COMO CONTROLE', backToast: 'Voltando à tela inicial...'
+    },
+    en: {
+      home: 'HOME', swap: 'SWAP', vib: 'VIB', fs: 'FULLSCREEN', mode: 'MODE',
+      p1: 'PLAYER 1', p2: 'PLAYER 2', spec: 'SPECTATOR',
+      romH: 'SEND GAME TO TV', romP: 'Pick a <b>.nes</b> (Nintendo) or <b>.sfc / .smc</b> (Super Nintendo) file from your phone.',
+      pick: 'CHOOSE GAME FROM PHONE', goPad: 'USE AS CONTROLLER', backToast: 'Returning to Home screen...'
+    }
+  };
+  function applyPadLang(next) {
+    if (next === 'en' || next === 'pt') lang = next;
+    try { localStorage.setItem('celoLang', lang); } catch (_) {}
+    const L = PL[lang];
+    homeBtn.textContent = L.home;
+    swapBtn.textContent = L.swap;
+    vibBtn.textContent = L.vib + ': ' + (vibEnabled ? 'ON' : 'OFF');
+    fsBtn.textContent = L.fs;
+    modeBtn.textContent = L.mode + ': ' + (snesMode ? 'SNES' : 'NES');
+    romScreen.querySelector('h2').textContent = L.romH;
+    romScreen.querySelector('p').innerHTML = L.romP;
+    pickRomBigBtn.textContent = L.pick;
+    goPadBtn.textContent = L.goPad;
+    if (slot === 1) pchip.textContent = L.p1;
+    else if (slot === 2) pchip.textContent = L.p2;
+    else pchip.textContent = L.spec;
+  }
   let currentMask = 0;
   let joyPointerId = null;
   let ackResolver = null;
@@ -379,7 +412,7 @@ body.snes .btn-b{
   function setSnesMode(on) {
     snesMode = !!on;
     document.body.classList.toggle('snes', snesMode);
-    modeBtn.textContent = snesMode ? 'MODO: SNES' : 'MODO: NES';
+    modeBtn.textContent = PL[lang].mode + ': ' + (snesMode ? 'SNES' : 'NES');
     modeBtn.classList.toggle('on', snesMode);
     btnMenu.textContent = 'SELECT';
   }
@@ -430,9 +463,9 @@ body.snes .btn-b{
     slot = s;
     document.body.classList.remove('p0', 'p1', 'p2');
     document.body.classList.add('p' + s);
-    if (s === 1) pchip.textContent = 'JOGADOR 1';
-    else if (s === 2) pchip.textContent = 'JOGADOR 2';
-    else pchip.textContent = 'ESPECTADOR';
+    if (s === 1) pchip.textContent = PL[lang].p1;
+    else if (s === 2) pchip.textContent = PL[lang].p2;
+    else pchip.textContent = PL[lang].spec;
   }
 
   function connect() {
@@ -457,6 +490,8 @@ body.snes .btn-b{
         setSnesMode(true);
       } else if (msg === 'MODE:NES' || msg === 'MODE:ARCADE') {
         setSnesMode(false);
+      } else if (msg.startsWith('LANG:')) {
+        applyPadLang(msg.slice(5));
       } else if (msg.startsWith('A:')) {
         if (ackResolver) {
           const fn = ackResolver;
@@ -474,6 +509,7 @@ body.snes .btn-b{
     };
     ws.onerror = () => { try { ws.close(); } catch (_) {} };
   }
+  applyPadLang(lang);
   connect();
 
   // ===== SEND NES/SNES ROM FROM PHONE TO TV =====

@@ -227,6 +227,21 @@ input:focus{background:#fffbe6}
   if (location.search.includes('first=1')) {
     backLink.textContent = 'PULAR → JOGOS';
   }
+  try {
+    if (localStorage.getItem('celoLang') === 'en') {
+      document.querySelector('.title').textContent = 'CELO ARCADE WI-FI';
+      backLink.textContent = location.search.includes('first=1') ? 'SKIP → GAMES' : '← GAMES';
+      document.querySelector('.scan-head span').textContent = 'NEARBY WI-FI NETWORKS';
+      scanBtn.textContent = 'SCAN NETWORKS';
+      document.querySelector('label[for="ssid"]').textContent = 'Wi-Fi Name (SSID)';
+      document.querySelector('label[for="pass"]').textContent = 'Wi-Fi Password';
+      document.querySelector('label[for="ip"]').textContent = 'Fixed IP Address';
+      eyeBtn.textContent = 'SHOW';
+      document.getElementById('saveBtn').textContent = 'SAVE & CONNECT';
+      document.getElementById('apBtn').textContent = 'USE DIRECT AP MODE (CELOARCADE)';
+      document.querySelector('.ctrl-bar').textContent = 'GAMEPAD: ▲▼ Navigate • A Select / Keyboard • B Back';
+    }
+  } catch (_) {}
 
   eyeBtn.addEventListener('click', () => {
     const show = passEl.type === 'password';

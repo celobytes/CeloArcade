@@ -8,8 +8,37 @@
 #include <unistd.h>
 #include "web_assets.h"
 
-static constexpr int PIN_LED  = 8;  // Onboard LED on ESP32-C3 SuperMini (active LOW)
-static constexpr int PIN_BOOT = 9;  // BOOT button on ESP32-C3 SuperMini (active LOW)
+// Auto-detect onboard LED and BOOT button across the ESP32 family (4MB+ Flash)
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+  static constexpr int  PIN_LED  = 8;     // ESP32-C3 SuperMini onboard LED (active LOW)
+  static constexpr int  PIN_BOOT = 9;     // ESP32-C3 BOOT button (active LOW)
+  static constexpr bool LED_ACTIVE_LOW = true;
+#elif defined(CONFIG_IDF_TARGET_ESP32C6)
+  static constexpr int  PIN_LED  = 15;    // ESP32-C6 SuperMini onboard LED
+  static constexpr int  PIN_BOOT = 9;     // ESP32-C6 BOOT button (active LOW)
+  static constexpr bool LED_ACTIVE_LOW = false;
+#elif defined(CONFIG_IDF_TARGET_ESP32S2)
+  static constexpr int  PIN_LED  = 15;    // ESP32-S2 Mini onboard LED
+  static constexpr int  PIN_BOOT = 0;     // ESP32-S2 BOOT button (active LOW)
+  static constexpr bool LED_ACTIVE_LOW = false;
+#elif defined(CONFIG_IDF_TARGET_ESP32S3)
+  #ifdef LED_BUILTIN
+    static constexpr int PIN_LED = LED_BUILTIN;
+  #else
+    static constexpr int PIN_LED = 48;    // ESP32-S3 SuperMini / DevKit LED
+  #endif
+  static constexpr int  PIN_BOOT = 0;     // ESP32-S3 BOOT button (active LOW)
+  static constexpr bool LED_ACTIVE_LOW = false;
+#else
+  // Classic ESP32 (WROOM / DevKit / D1 Mini)
+  static constexpr int  PIN_LED  = 2;     // Classic ESP32 onboard LED
+  static constexpr int  PIN_BOOT = 0;     // Classic ESP32 BOOT button (active LOW)
+  static constexpr bool LED_ACTIVE_LOW = false;
+#endif
+
+static inline void set_led(bool on) {
+  digitalWrite(PIN_LED, (on ^ LED_ACTIVE_LOW) ? HIGH : LOW);
+}
 static constexpr int MAX_TV_CLIENTS = 4;
 static constexpr const char* DEFAULT_STATIC_IP = "192.168.1.200";
 
@@ -29,6 +58,7 @@ static uint32_t boot_hold_start = 0;
 static bool restart_pending = false;
 static uint32_t restart_at_ms = 0;
 static String active_pad_mode = "MODE:ARCADE";
+static String active_lang = "LANG:pt";
 
 struct WsAsyncMsg {
   int fd;
@@ -350,6 +380,7 @@ static esp_err_t ws_handler(httpd_req_t* req) {
     out.len = strlen(reply);
     httpd_ws_send_frame(req, &out);
     ws_send_text(fd, active_pad_mode.c_str());
+    ws_send_text(fd, active_lang.c_str());
     broadcast_players_to_tvs();
   } else if (buf[0] == 'B' && buf[1] == ':') {
     for (int i = 0; i < MAX_TV_CLIENTS; i++) {
@@ -374,6 +405,14 @@ static esp_err_t ws_handler(httpd_req_t* req) {
     active_pad_mode = String(buf);
     if (p1_fd >= 0) ws_send_text_len(p1_fd, buf, pkt.len);
     if (p2_fd >= 0) ws_send_text_len(p2_fd, buf, pkt.len);
+  } else if (strncmp(buf, "LANG:", 5) == 0) {
+    // Sync language (LANG:pt / LANG:en) across TV and Phones
+    active_lang = String(buf);
+    if (p1_fd >= 0) ws_send_text_len(p1_fd, buf, pkt.len);
+    if (p2_fd >= 0) ws_send_text_len(p2_fd, buf, pkt.len);
+    for (int i = 0; i < MAX_TV_CLIENTS; i++) {
+      if (tv_fds[i] >= 0) ws_send_text_len(tv_fds[i], buf, pkt.len);
+    }
   } else if (buf[0] == 'V' && buf[1] == ':') {
     int player = atoi(buf + 2);
     const char* colon = strchr(buf + 2, ':');
@@ -492,7 +531,7 @@ static bool try_connect_sta(const String& ssid, const String& pass, const String
   WiFi.begin(ssid.c_str(), pass.c_str());
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - t0) < timeoutMs) {
-    digitalWrite(PIN_LED, (millis() / 120) % 2 ? LOW : HIGH);
+    set_led((millis() / 120) % 2 == 1);
     delay(60);
   }
   return WiFi.status() == WL_CONNECTED;
@@ -518,7 +557,7 @@ static void start_wifi() {
       active_ssid = ssid;
       active_ip = WiFi.localIP().toString();
       MDNS.begin("celoarcade");
-      digitalWrite(PIN_LED, LOW);
+      set_led(true);
       Serial.printf("[WiFi] Conectado! TV/PC: http://%s/ (ou http://celoarcade.local/)\n", active_ip.c_str());
       Serial.printf("[WiFi] Controle: http://%s/controle\n", active_ip.c_str());
       return;
@@ -551,7 +590,7 @@ static void start_ota() {
     Serial.println("\n[OTA] Concluido! Reiniciando...");
   });
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-    digitalWrite(PIN_LED, ((millis() / 80) % 2) ? LOW : HIGH);
+    set_led(((millis() / 80) % 2) == 1);
     (void)progress; (void)total;
   });
   ArduinoOTA.onError([](ota_error_t err) {
@@ -563,7 +602,7 @@ static void start_ota() {
 
 void setup() {
   pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, HIGH);
+  set_led(false);
   pinMode(PIN_BOOT, INPUT_PULLUP);
 
   Serial.begin(115200);
@@ -590,7 +629,7 @@ void loop() {
       prefs.clear();
       prefs.end();
       for (int i = 0; i < 6; i++) {
-        digitalWrite(PIN_LED, i % 2 ? LOW : HIGH);
+        set_led(i % 2 == 1);
         delay(100);
       }
       ESP.restart();
@@ -600,7 +639,7 @@ void loop() {
   }
 
   if (ap_mode) {
-    digitalWrite(PIN_LED, ((millis() / 700) % 2) ? LOW : HIGH);
+    set_led(((millis() / 700) % 2) == 1);
   }
   delay(20);
 }
