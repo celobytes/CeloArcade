@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Celo Arcade - Controle</title>
+<style>
+:root{
+  --mint1:#6de89c;--mint2:#59d888;
+  --shell:#c6d0de;--shellHi:#eef4fa;--shellSh:#7f8ea6;--dark:#1b2236;
+  --p:#2db7f5;--pDk:#14689c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;image-rendering:pixelated}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background-color:var(--mint1);
+  background-image:
+    linear-gradient(45deg,var(--mint2) 25%,transparent 25%),
+    linear-gradient(-45deg,var(--mint2) 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,var(--mint2) 75%),
+    linear-gradient(-45deg,transparent 75%,var(--mint2) 75%);
+  background-size:12px 12px;
+  background-position:0 0,0 6px,6px -6px,-6px 0;
+  color:var(--dark);font-family:"Courier New",Consolas,monospace;
+  touch-action:none;
+}
+body.p1{--p:#2db7f5;--pDk:#14689c}
+body.p2{--p:#ff4d7d;--pDk:#a81642}
+body.p0{--p:#f5c542;--pDk:#9c6e0a}
+
+/* Dedicated ROM Upload Overlay (upright, never rotated) */
+.rom-screen{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(20,26,41,.82);touch-action:auto;
+}
+.rom-screen.show{display:flex}
+.rom-card{
+  width:100%;max-width:440px;background:#d9e4f0;border:4px solid var(--dark);
+  box-shadow:0 0 0 4px #6a7890,0 0 0 8px var(--dark);padding:18px;
+  display:flex;flex-direction:column;gap:12px;text-align:center;
+}
+.rom-card h2{margin:0;font-size:20px;font-weight:900}
+.rom-card p{margin:0;font-size:12px;font-weight:800;line-height:1.45;color:#2e3a52}
+.rom-stat{
+  background:var(--dark);color:#9ef7b2;padding:8px 10px;font-size:12px;font-weight:900;
+  border:2px solid #6a7890;
+}
+.rom-bar-wrap{
+  height:18px;background:#8b9bb0;border:3px solid var(--dark);overflow:hidden;display:none;
+}
+.rom-bar-wrap.show{display:block}
+.rom-bar{height:100%;width:0%;background:#52c932;transition:width .1s linear}
+.big-btn{
+  padding:14px 16px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+  border:3px solid var(--dark);background:#59d888;color:var(--dark);
+  box-shadow:inset 0 3px 0 #a3ffc6,inset 0 -4px 0 #268a4b;
+}
+.big-btn.sec{background:#a6b4c8;box-shadow:inset 0 3px 0 #dce5f2,inset 0 -4px 0 #6a7890}
+.big-btn:active{transform:translateY(2px)}
+
+.rot-stage{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  padding:8px 10px;gap:6px;
+}
+@media (orientation:portrait){
+  .rot-stage{
+    position:fixed;top:50%;left:50%;
+    width:100vh;width:100dvh;
+    height:100vw;height:100dvw;
+    transform:translate(-50%,-50%) rotate(90deg);
+    transform-origin:center center;
+  }
+}
+
+.shell{
+  flex:1;display:flex;flex-direction:column;min-height:0;
+  background:var(--shell);border:4px solid var(--dark);
+  box-shadow:inset 0 4px 0 var(--shellHi),inset 0 -6px 0 var(--shellSh),0 6px 0 rgba(27,34,54,.35);
+  padding:8px 12px;position:relative;
+}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  background:#9aa8bd;border:3px solid var(--dark);padding:4px 8px;flex-shrink:0;
+  box-shadow:inset 0 2px 0 #c7d1df,inset 0 -2px 0 #66758c;
+}
+.badge{display:flex;align-items:center;gap:6px;font-weight:900;font-size:11px}
+.dot{width:10px;height:10px;background:#e63946;border:2px solid var(--dark)}
+.dot.on{background:#43d96b}
+.pchip{
+  padding:2px 7px;font-size:11px;font-weight:900;color:#fff;
+  background:var(--p);border:2px solid var(--dark);
+  box-shadow:inset 0 -2px 0 var(--pDk);
+}
+.tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tbtn{
+  background:#d8e2ee;color:var(--dark);border:2px solid var(--dark);
+  box-shadow:inset 0 2px 0 #fff,inset 0 -2px 0 #8c9bb0;
+  padding:4px 7px;font-family:inherit;font-size:10px;font-weight:900;cursor:pointer;
+}
+.tbtn.on{background:#ffe066}
+.tbtn.rom{background:#59d888;box-shadow:inset 0 2px 0 #a3ffc6,inset 0 -2px 0 #268a4b}
+.tbtn.home{background:#e63946;color:#fff;box-shadow:inset 0 2px 0 #ff8a93,inset 0 -2px 0 #8f1621}
+.tbtn:active{transform:translateY(2px)}
+
+/* SNES Shoulder Triggers */
+.shoulders{
+  display:none;justify-content:space-between;gap:12px;margin-top:6px;flex-shrink:0;
+}
+body.snes .shoulders{display:flex}
+.shbtn{
+  width:130px;height:30px;background:#7e8ea6;color:#fff;border:3px solid var(--dark);
+  box-shadow:inset 0 3px 0 #b8c5d6,inset 0 -3px 0 #4d5a6e;
+  font-size:13px;font-weight:900;letter-spacing:1px;
+  display:flex;align-items:center;justify-content:center;
+  text-shadow:1px 1px 0 var(--dark);
+}
+.shbtn.active{transform:translateY(2px);background:#ffe066;color:var(--dark);text-shadow:none}
+
+.pad{
+  flex:1;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;min-height:0;padding:4px 0;
+}
+.pad.swap{flex-direction:row-reverse}
+.left,.right{display:flex;align-items:center;justify-content:center;flex:1;height:100%;max-width:42%}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:86px}
+
+.sysbtn{
+  width:88px;height:34px;background:#8c9bb0;border:3px solid var(--dark);
+  box-shadow:inset 0 3px 0 #bcc8d8,inset 0 -3px 0 #5b6980;
+  color:var(--dark);font-size:11px;font-weight:900;letter-spacing:.8px;
+  display:flex;align-items:center;justify-content:center;
+}
+.sysbtn.active{
+  transform:translateY(2px);background:#ffe066;
+  box-shadow:inset 0 2px 0 #9c7a12;
+}
+
+/* 16-bit Virtual Thumbstick */
+.joy-base{
+  position:relative;width:min(206px,52vh);height:min(206px,52vh);
+  min-width:144px;min-height:144px;
+  background:#8b9bb0;border:4px solid var(--dark);
+  box-shadow:inset 0 5px 0 #5f6e85,inset 0 -4px 0 #b8c5d6;
+  display:flex;align-items:center;justify-content:center;
+}
+@media (orientation:portrait){
+  .joy-base{width:min(198px,52vw);height:min(198px,52vw)}
+}
+.joy-well{
+  position:absolute;inset:14%;background:#262f47;border:3px solid var(--dark);
+  box-shadow:inset 0 4px 0 #151a29;pointer-events:none;
+}
+.jind{
+  position:absolute;font-size:14px;font-weight:900;color:#4a5778;pointer-events:none;
+  line-height:1;
+}
+.jind.active{color:var(--p);text-shadow:0 1px 0 var(--dark)}
+.ji-u{top:5px;left:50%;transform:translateX(-50%)}
+.ji-d{bottom:5px;left:50%;transform:translateX(-50%)}
+.ji-l{left:6px;top:50%;transform:translateY(-50%)}
+.ji-r{right:6px;top:50%;transform:translateY(-50%)}
+
+.joy-knob{
+  position:relative;width:44%;height:44%;
+  background:#37425e;border:4px solid var(--dark);
+  box-shadow:inset 0 5px 0 #627299,inset 0 -5px 0 #1d2436,0 5px 0 rgba(27,34,54,.6);
+  pointer-events:none;display:flex;align-items:center;justify-content:center;
+  will-change:transform;
+}
+.joy-knob.active{
+  background:var(--p);
+  box-shadow:inset 0 5px 0 #ffffff,inset 0 -5px 0 var(--pDk),0 5px 0 rgba(27,34,54,.6);
+}
+.joy-cap{
+  width:46%;height:46%;background:#1b2236;border:2px solid rgba(255,255,255,.25);
+}
+
+/* Action buttons zone (NES 2-btn / SNES 4-btn diamond) */
+.ab-zone{
+  position:relative;width:min(212px,52vh);height:min(182px,46vh);
+  min-width:146px;min-height:130px;
+  background:#aebbd0;border:3px solid var(--dark);
+  box-shadow:inset 0 3px 0 #d5dfec,inset 0 -4px 0 #7b8aa1;
+}
+@media (orientation:portrait){
+  .ab-zone{width:min(202px,52vw);height:min(174px,46vw)}
+}
+.abtn{
+  position:absolute;width:min(82px,21vh);height:min(82px,21vh);
+  min-width:58px;min-height:58px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:900;font-size:22px;color:#fff;border:3px solid var(--dark);
+  text-shadow:2px 2px 0 var(--dark);
+}
+@media (orientation:portrait){
+  .abtn{width:min(80px,21vw);height:min(80px,21vw)}
+}
+.abtn small{font-size:9px;letter-spacing:.6px;margin-top:-2px}
+.btn-b{
+  left:8%;bottom:8%;background:#e63946;
+  box-shadow:inset 0 4px 0 #ff8a93,inset 0 -5px 0 #8f1621,0 4px 0 var(--dark);
+}
+.btn-a{
+  right:8%;top:8%;background:#32c95a;
+  box-shadow:inset 0 4px 0 #8dffab,inset 0 -5px 0 #187a32,0 4px 0 var(--dark);
+}
+.btn-x,.btn-y{display:none}
+
+/* SNES 4-button diamond layout */
+body.snes .ab-zone{width:min(216px,54vh);height:min(198px,50vh)}
+@media (orientation:portrait){
+  body.snes .ab-zone{width:min(208px,54vw);height:min(190px,50vw)}
+}
+body.snes .abtn{
+  width:min(64px,16.5vh);height:min(64px,16.5vh);
+  min-width:48px;min-height:48px;font-size:20px;
+}
+@media (orientation:portrait){
+  body.snes .abtn{width:min(62px,16.5vw);height:min(62px,16.5vw)}
+}
+body.snes .abtn small{display:none}
+body.snes .btn-x{
+  display:flex;left:50%;top:4%;transform:translateX(-50%);
+  background:#3482f6;box-shadow:inset 0 4px 0 #9cc4ff,inset 0 -4px 0 #174999,0 3px 0 var(--dark);
+}
+body.snes .btn-y{
+  display:flex;left:5%;top:50%;transform:translateY(-50%);
+  background:#32c95a;box-shadow:inset 0 4px 0 #8dffab,inset 0 -4px 0 #187a32,0 3px 0 var(--dark);
+}
+body.snes .btn-a{
+  right:5%;top:50%;transform:translateY(-50%);
+  background:#e63946;box-shadow:inset 0 4px 0 #ff8a93,inset 0 -4px 0 #8f1621,0 3px 0 var(--dark);
+}
+body.snes .btn-b{
+  left:50%;bottom:4%;transform:translateX(-50%);
+  background:#f5c542;color:#1b2236;text-shadow:none;
+  box-shadow:inset 0 4px 0 #ffea85,inset 0 -4px 0 #b88214,0 3px 0 var(--dark);
+}
+.abtn.active{
+  filter:brightness(1.15);
+  box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important;
+}
+
+.toast{
+  position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+  background:#1b2236;color:#ffd447;border:3px solid #ffd447;
+  padding:6px 14px;font-size:12px;font-weight:900;z-index:20;
+  display:none;white-space:nowrap;
+}
+.toast.show{display:block}
+</style>
+</head>
+<body class="p0 snes">
+<input type="file" id="romInput" accept=".nes,.sfc,.smc" style="display:none">
+
+<!-- Dedicated ROM Upload Overlay (opened automatically by /rom or ?rom=1 QR Code) -->
+<div class="rom-screen" id="romScreen">
+  <div class="rom-card">
+    <h2>ENVIAR JOGO PARA A TV</h2>
+    <p>Escolha um arquivo <b>.nes</b> (Nintendo) ou <b>.sfc / .smc</b> (Super Nintendo) do seu celular.</p>
+    <div class="rom-stat" id="romStat">Conectando ao Celo Arcade...</div>
+    <div class="rom-bar-wrap" id="romBarWrap"><div class="rom-bar" id="romBar"></div></div>
+    <button class="big-btn" id="pickRomBigBtn" type="button">ESCOLHER JOGO DO CELULAR</button>
+    <button class="big-btn sec" id="goPadBtn" type="button">USAR COMO CONTROLE</button>
+  </div>
+</div>
+
+<div class="rot-stage">
+  <div class="shell">
+    <div class="topbar">
+      <div class="badge">
+        <span class="dot" id="dot"></span>
+        <span id="connTxt">Conectando...</span>
+        <span class="pchip" id="pchip">ESPERANDO</span>
+      </div>
+      <div class="tools">
+        <button class="tbtn home" id="homeBtn" type="button">INÍCIO</button>
+        <button class="tbtn rom" id="romBtn" type="button">+ ROM</button>
+        <button class="tbtn on" id="modeBtn" type="button">MODO: SNES</button>
+        <button class="tbtn" id="swapBtn" type="button">LADO</button>
+        <button class="tbtn on" id="vibBtn" type="button">VIBRA: ON</button>
+        <button class="tbtn" id="fsBtn" type="button">TELA CHEIA</button>
+      </div>
+    </div>
+
+    <div class="shoulders">
+      <div class="shbtn" id="btnL" data-bit="1024">L</div>
+      <div class="shbtn" id="btnR" data-bit="2048">R</div>
+    </div>
+
+    <div class="pad" id="padEl">
+      <div class="left">
+        <div class="joy-base" id="joyBase">
+          <div class="joy-well"></div>
+          <div class="jind ji-u" id="ju">▲</div>
+          <div class="jind ji-d" id="jd">▼</div>
+          <div class="jind ji-l" id="jl">◀</div>
+          <div class="jind ji-r" id="jr">▶</div>
+          <div class="joy-knob" id="joyKnob"><div class="joy-cap"></div></div>
+        </div>
+      </div>
+
+      <div class="center">
+        <div class="sysbtn" id="btnMenu" data-bit="128">SELECT</div>
+        <div class="sysbtn" id="btnStart" data-bit="64">START</div>
+      </div>
+
+      <div class="right">
+        <div class="ab-zone">
+          <div class="abtn btn-x" id="btnX" data-bit="256">X</div>
+          <div class="abtn btn-y" id="btnY" data-bit="512">Y</div>
+          <div class="abtn btn-b" id="btnB" data-bit="32">B<small>EXTRA</small></div>
+          <div class="abtn btn-a" id="btnA" data-bit="16">A<small>AÇÃO</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">Enviando ROM...</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const dot = document.getElementById('dot');
+  const connTxt = document.getElementById('connTxt');
+  const pchip = document.getElementById('pchip');
+  const padEl = document.getElementById('padEl');
+  const homeBtn = document.getElementById('homeBtn');
+  const romBtn = document.getElementById('romBtn');
+  const romInput = document.getElementById('romInput');
+  const romScreen = document.getElementById('romScreen');
+  const romStat = document.getElementById('romStat');
+  const romBarWrap = document.getElementById('romBarWrap');
+  const romBar = document.getElementById('romBar');
+  const pickRomBigBtn = document.getElementById('pickRomBigBtn');
+  const goPadBtn = document.getElementById('goPadBtn');
+  const modeBtn = document.getElementById('modeBtn');
+  const swapBtn = document.getElementById('swapBtn');
+  const vibBtn = document.getElementById('vibBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const toast = document.getElementById('toast');
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  const ju = document.getElementById('ju');
+  const jd = document.getElementById('jd');
+  const jl = document.getElementById('jl');
+  const jr = document.getElementById('jr');
+  const btnA = document.getElementById('btnA');
+  const btnB = document.getElementById('btnB');
+  const btnX = document.getElementById('btnX');
+  const btnY = document.getElementById('btnY');
+  const btnL = document.getElementById('btnL');
+  const btnR = document.getElementById('btnR');
+  const btnStart = document.getElementById('btnStart');
+  const btnMenu = document.getElementById('btnMenu');
+
+  let ws = null;
+  let slot = 0;
+  let vibEnabled = true;
+  let snesMode = true;
+  let currentMask = 0;
+  let joyPointerId = null;
+  let ackResolver = null;
+  let uploading = false;
+  const pointerBits = new Map();
+  const mqPortrait = window.matchMedia('(orientation: portrait)');
+
+  if (location.pathname === '/rom' || location.search.includes('rom=1')) {
+    romScreen.classList.add('show');
+  }
+
+  function showToast(msg, ms = 0) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    if (ms > 0) setTimeout(() => toast.classList.remove('show'), ms);
+  }
+
+  function setSnesMode(on) {
+    snesMode = !!on;
+    document.body.classList.toggle('snes', snesMode);
+    modeBtn.textContent = snesMode ? 'MODO: SNES' : 'MODO: NES';
+    modeBtn.classList.toggle('on', snesMode);
+    btnMenu.textContent = 'SELECT';
+  }
+  modeBtn.addEventListener('click', () => {
+    setSnesMode(!snesMode);
+    vibrate(15);
+  });
+
+  function applySwap(on) {
+    padEl.classList.toggle('swap', on);
+    swapBtn.classList.toggle('on', on);
+  }
+  try { applySwap(localStorage.getItem('padSwap') === '1'); } catch (_) {}
+  swapBtn.addEventListener('click', () => {
+    const next = !padEl.classList.contains('swap');
+    applySwap(next);
+    try { localStorage.setItem('padSwap', next ? '1' : '0'); } catch (_) {}
+    vibrate(15);
+  });
+
+  function vibrate(ms) {
+    if (vibEnabled && navigator.vibrate) {
+      try { navigator.vibrate(ms); } catch (_) {}
+    }
+  }
+
+  vibBtn.addEventListener('click', () => {
+    vibEnabled = !vibEnabled;
+    vibBtn.textContent = 'VIBRA: ' + (vibEnabled ? 'ON' : 'OFF');
+    vibBtn.classList.toggle('on', vibEnabled);
+    if (vibEnabled) vibrate(25);
+  });
+
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (_) {}
+  });
+
+  function setSlot(s) {
+    slot = s;
+    document.body.classList.remove('p0', 'p1', 'p2');
+    document.body.classList.add('p' + s);
+    if (s === 1) pchip.textContent = 'JOGADOR 1';
+    else if (s === 2) pchip.textContent = 'JOGADOR 2';
+    else pchip.textContent = 'ESPECTADOR';
+  }
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(proto + location.host + '/ws');
+    ws.onopen = () => {
+      dot.classList.add('on');
+      connTxt.textContent = 'Online';
+      romStat.textContent = 'Conectado! Pronto para enviar jogos.';
+      ws.send('R:PAD');
+    };
+    ws.onmessage = (ev) => {
+      const msg = String(ev.data || '');
+      if (msg.startsWith('S:')) {
+        const s = parseInt(msg.slice(2), 10) || 0;
+        setSlot(s);
+        if (s > 0) vibrate([25, 35, 25]);
+      } else if (msg.startsWith('V:')) {
+        const ms = Math.min(400, Math.max(5, parseInt(msg.slice(2), 10) || 0));
+        if (ms > 0) vibrate(ms);
+      } else if (msg === 'MODE:SNES') {
+        setSnesMode(true);
+      } else if (msg === 'MODE:NES' || msg === 'MODE:ARCADE') {
+        setSnesMode(false);
+      } else if (msg.startsWith('A:')) {
+        if (ackResolver) {
+          const fn = ackResolver;
+          ackResolver = null;
+          fn(msg.slice(2));
+        }
+      }
+    };
+    ws.onclose = () => {
+      dot.classList.remove('on');
+      connTxt.textContent = 'Reconectando...';
+      romStat.textContent = 'Reconectando ao Celo Arcade...';
+      setSlot(0);
+      setTimeout(connect, 1200);
+    };
+    ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  }
+  connect();
+
+  // ===== SEND NES/SNES ROM FROM PHONE TO TV =====
+  function u8ToB64(u8) {
+    let bin = '';
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return btoa(bin);
+  }
+  function waitAck(timeoutMs = 2000) {
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; ackResolver = null; resolve(null); } }, timeoutMs);
+      ackResolver = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
+    });
+  }
+
+  function triggerRomPicker() {
+    if (uploading) return;
+    if (!ws || ws.readyState !== 1) {
+      romStat.textContent = 'Aguarde conectar ao Celo Arcade!';
+      showToast('Aguarde conectar ao Celo Arcade!', 2200);
+      return;
+    }
+    romInput.value = '';
+    romInput.click();
+  }
+
+  romBtn.addEventListener('click', () => romScreen.classList.add('show'));
+  homeBtn.addEventListener('click', () => {
+    vibrate([20, 30, 20]);
+    clearAll();
+    if (ws && ws.readyState === 1) {
+      ws.send('CMD:HOME');
+      showToast('Voltando à tela inicial...', 1400);
+    } else {
+      showToast('Sem conexão com a TV!', 1800);
+    }
+  });
+  pickRomBigBtn.addEventListener('click', triggerRomPicker);
+  goPadBtn.addEventListener('click', () => { if (!uploading) romScreen.classList.remove('show'); });
+
+  romInput.addEventListener('change', async () => {
+    const file = romInput.files && romInput.files[0];
+    if (!file || uploading) return;
+    if (!/\.(nes|sfc|smc)$/i.test(file.name)) {
+      romStat.textContent = 'Formato invalido! Use .nes, .sfc ou .smc';
+      showToast('Use arquivos .nes, .sfc ou .smc!', 2500);
+      return;
+    }
+    uploading = true;
+    romBarWrap.classList.add('show');
+    romBar.style.width = '0%';
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const CHUNK = 2048;
+      const total = Math.ceil(buf.length / CHUNK);
+      const safeName = file.name.replace(/[:\r\n]/g, '_');
+
+      romStat.textContent = `Enviando ${safeName} (0%)...`;
+      showToast(`Enviando ${safeName} (0%)...`);
+      const pStart = waitAck(2500);
+      ws.send(`M:S:${total}:${safeName}`);
+      const okStart = await pStart;
+      if (okStart === null) {
+        romStat.textContent = 'Abra o Celo Arcade na TV/PC primeiro!';
+        showToast('Abra o Celo Arcade na TV/PC primeiro!', 3000);
+        uploading = false;
+        return;
+      }
+      if (okStart === 'FULL') {
+        romStat.textContent = 'Armazenamento cheio na TV! Delete algum jogo.';
+        showToast('Armazenamento cheio! Delete algum jogo.', 3000);
+        uploading = false;
+        return;
+      }
+
+      for (let i = 0; i < total; i++) {
+        const slice = buf.subarray(i * CHUNK, Math.min(buf.length, (i + 1) * CHUNK));
+        const p = waitAck(2500);
+        ws.send(`M:C:${i}:${u8ToB64(slice)}`);
+        await p;
+        if (i % 6 === 0 || i === total - 1) {
+          const pct = Math.round(((i + 1) / total) * 100);
+          romBar.style.width = pct + '%';
+          romStat.textContent = `Enviando ${safeName} (${pct}%)...`;
+          showToast(`Enviando ${safeName} (${pct}%)...`);
+        }
+      }
+      ws.send(`M:E:${safeName}`);
+      setSnesMode(!/\.nes$/i.test(safeName));
+      vibrate([30, 40, 30]);
+      romStat.textContent = `Enviado: ${safeName}! Pode jogar!`;
+      showToast('ROM enviada! Bom jogo!', 2600);
+      setTimeout(() => { romScreen.classList.remove('show'); }, 900);
+    } catch (_) {
+      romStat.textContent = 'Erro ao enviar ROM!';
+      showToast('Erro ao enviar ROM!', 2500);
+    }
+    uploading = false;
+  });
+
+  function recomputeMask() {
+    let next = 0;
+    for (const b of pointerBits.values()) next |= b;
+    ju.classList.toggle('active', !!(next & 1));
+    jd.classList.toggle('active', !!(next & 2));
+    jl.classList.toggle('active', !!(next & 4));
+    jr.classList.toggle('active', !!(next & 8));
+    joyKnob.classList.toggle('active', !!(next & 15));
+    btnA.classList.toggle('active', !!(next & 16));
+    btnB.classList.toggle('active', !!(next & 32));
+    btnStart.classList.toggle('active', !!(next & 64));
+    btnMenu.classList.toggle('active', !!(next & 128));
+    btnX.classList.toggle('active', !!(next & 256));
+    btnY.classList.toggle('active', !!(next & 512));
+    btnL.classList.toggle('active', !!(next & 1024));
+    btnR.classList.toggle('active', !!(next & 2048));
+
+    if (next !== currentMask) {
+      const newlyPressed = next & (~currentMask);
+      if (newlyPressed) vibrate(12);
+      currentMask = next;
+      if (ws && ws.readyState === 1 && slot > 0) {
+        ws.send('B:' + slot + ':' + currentMask);
+      }
+    }
+  }
+
+  function updateThumbstick(clientX, clientY) {
+    const r = joyBase.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const lx = mqPortrait.matches ? dy : dx;
+    const ly = mqPortrait.matches ? -dx : dy;
+
+    const sizeRef = Math.min(r.width, r.height);
+    const maxR = sizeRef * 0.34;
+    const dist = Math.hypot(lx, ly);
+    const scale = dist > maxR ? (maxR / dist) : 1;
+    const kx = lx * scale;
+    const ky = ly * scale;
+    joyKnob.style.transform = `translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)`;
+
+    if (dist < maxR * 0.22) return 0;
+    const ang = Math.atan2(ly, lx) * 180 / Math.PI;
+    let m = 0;
+    if (ang > -157.5 && ang < -22.5) m |= 1;
+    if (ang > 22.5 && ang < 157.5) m |= 2;
+    if (ang > 112.5 || ang < -112.5) m |= 4;
+    if (ang > -67.5 && ang < 67.5) m |= 8;
+    return m;
+  }
+
+  function resetThumbstick() {
+    joyPointerId = null;
+    joyKnob.style.transform = 'translate(0px,0px)';
+  }
+
+  joyBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+    pointerBits.set(e.pointerId, updateThumbstick(e.clientX, e.clientY));
+    recomputeMask();
+  });
+  joyBase.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId || !pointerBits.has(e.pointerId)) return;
+    e.preventDefault();
+    pointerBits.set(e.pointerId, updateThumbstick(e.clientX, e.clientY));
+    recomputeMask();
+  });
+
+  function releasePointer(e) {
+    if (e.pointerId === joyPointerId) resetThumbstick();
+    if (pointerBits.delete(e.pointerId)) recomputeMask();
+  }
+  joyBase.addEventListener('pointerup', releasePointer);
+  joyBase.addEventListener('pointercancel', releasePointer);
+  joyBase.addEventListener('lostpointercapture', releasePointer);
+
+  for (const el of [btnA, btnB, btnX, btnY, btnL, btnR, btnStart, btnMenu]) {
+    const bit = parseInt(el.dataset.bit, 10);
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      pointerBits.set(e.pointerId, bit);
+      recomputeMask();
+    });
+    el.addEventListener('pointerup', releasePointer);
+    el.addEventListener('pointercancel', releasePointer);
+    el.addEventListener('lostpointercapture', releasePointer);
+  }
+
+  function clearAll() {
+    resetThumbstick();
+    if (pointerBits.size > 0 || currentMask !== 0) {
+      pointerBits.clear();
+      recomputeMask();
+    }
+  }
+  window.addEventListener('blur', clearAll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAll();
+  });
+})();
+</script>
+</body>
+</html>

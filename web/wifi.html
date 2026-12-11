@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celo Arcade - Configurar Wi-Fi</title>
+<style>
+:root{
+  --mint1:#6de89c;--mint2:#59d888;
+  --stone:#a6b4c8;--stoneHi:#d3dde9;--stoneSh:#6a7890;--dark:#1b2236;
+  --grass:#52c932;--grassDk:#2b8524;--gold:#ffd447;
+}
+*{box-sizing:border-box;image-rendering:pixelated}
+html,body{
+  margin:0;padding:0;min-height:100%;
+  background-color:var(--mint1);
+  background-image:
+    linear-gradient(45deg,var(--mint2) 25%,transparent 25%),
+    linear-gradient(-45deg,var(--mint2) 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,var(--mint2) 75%),
+    linear-gradient(-45deg,transparent 75%,var(--mint2) 75%);
+  background-size:12px 12px;
+  background-position:0 0,0 6px,6px -6px,-6px 0;
+  color:var(--dark);font-family:"Courier New",Consolas,monospace;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.stone-frame{
+  width:100%;max-width:560px;
+  background:#d9e4f0;
+  border:4px solid var(--dark);
+  box-shadow:
+    0 0 0 4px var(--stoneSh),
+    0 0 0 8px var(--dark),
+    0 12px 0 8px rgba(27,34,54,.35);
+  position:relative;
+  padding:18px;
+}
+.moss-bar{
+  height:14px;margin:-18px -18px 14px;
+  background:repeating-linear-gradient(90deg,var(--grass) 0 16px,var(--grassDk) 16px 24px,#3ea82a 24px 36px);
+  border-bottom:4px solid var(--dark);
+}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.title{
+  margin:0;font-size:22px;font-weight:900;letter-spacing:1px;color:#fff;
+  text-shadow:2px 0 0 var(--dark),-2px 0 0 var(--dark),0 2px 0 var(--dark),0 -2px 0 var(--dark),0 4px 0 var(--dark);
+}
+.status{
+  background:var(--dark);color:#9ef7b2;padding:6px 10px;font-size:12px;font-weight:700;
+  border:2px solid var(--stoneSh);margin-bottom:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;
+}
+.status b{color:var(--gold)}
+
+.px-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--stone);color:var(--dark);
+  border:3px solid var(--dark);
+  box-shadow:inset 0 3px 0 var(--stoneHi),inset 0 -4px 0 var(--stoneSh);
+  padding:9px 14px;font-family:inherit;font-size:13px;font-weight:900;
+  letter-spacing:.5px;cursor:pointer;text-decoration:none;text-transform:uppercase;
+}
+.px-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 var(--stoneSh)}
+.px-btn.gold{background:#f5c542;box-shadow:inset 0 3px 0 #ffea85,inset 0 -4px 0 #b88214}
+.px-btn.green{background:#59d888;box-shadow:inset 0 3px 0 #9effbf,inset 0 -4px 0 #268a4b}
+.px-btn.sm{padding:6px 10px;font-size:11px}
+
+.scan-head{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px}
+.scan-head span{font-weight:900;font-size:13px}
+.nets{
+  max-height:175px;overflow-y:auto;background:#bcc8d8;border:3px solid var(--dark);
+  padding:6px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;
+}
+.net{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#e7eff8;border:3px solid var(--dark);padding:7px 10px;cursor:pointer;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -2px 0 #9aa8bd;font-weight:800;font-size:13px;
+}
+.net:hover{background:#fff6cc}
+.net.sel{background:var(--gold)}
+.net-left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.net-ssid{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px}
+.bar{width:4px;background:#8d9cb0;border:1px solid var(--dark)}
+.bar.on{background:#2fa826}
+.lock{font-size:11px;padding:1px 4px;background:var(--dark);color:#fff}
+
+label{display:block;font-size:12px;font-weight:900;margin:10px 0 4px;text-transform:uppercase}
+.row-inp{display:flex;gap:6px}
+input{
+  width:100%;padding:9px 10px;border:3px solid var(--dark);background:#fff;color:var(--dark);
+  font-family:inherit;font-size:14px;font-weight:800;outline:none;
+}
+input:focus{background:#fffbe6}
+.hint{font-size:11px;color:#3d4a66;margin-top:4px;line-height:1.35}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.full{grid-column:1/-1}
+.ctrl-bar{
+  margin-top:10px;background:#1b2236;color:#ffd447;padding:6px 10px;
+  font-size:11px;font-weight:800;text-align:center;border:2px solid var(--stoneSh);
+}
+
+/* Gamepad focus ring */
+.gp-focus{
+  outline:4px solid #ffd447 !important;
+  outline-offset:2px;
+  box-shadow:0 0 0 6px #1b2236 !important;
+}
+
+/* On-Screen Virtual Keyboard for Gamepad/TV */
+.osk-ov{
+  position:fixed;inset:0;background:rgba(20,26,41,.86);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:12px;
+}
+.osk-ov.show{display:flex}
+.osk-box{
+  width:100%;max-width:680px;background:#d9e4f0;border:4px solid var(--dark);
+  box-shadow:0 0 0 4px var(--stoneSh),0 0 0 8px var(--dark);padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.osk-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14px}
+.osk-val{
+  background:#1b2236;color:#9ef7b2;border:3px solid var(--stoneSh);
+  padding:10px 12px;font-size:18px;font-weight:900;min-height:44px;
+  word-break:break-all;letter-spacing:1px;
+}
+.osk-rows{display:flex;flex-direction:column;gap:6px}
+.osk-row{display:flex;gap:5px;justify-content:center}
+.osk-key{
+  flex:1;min-width:34px;height:42px;background:#e7eff8;color:var(--dark);
+  border:3px solid var(--dark);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #8c9bb0;
+  font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.osk-key.wide{flex:2}
+.osk-key.ok{background:#59d888;box-shadow:inset 0 2px 0 #9effbf,inset 0 -3px 0 #268a4b}
+.osk-key.del{background:#e63946;color:#fff;box-shadow:inset 0 2px 0 #ff8a93,inset 0 -3px 0 #8f1621}
+.osk-key.sh{background:#f5c542}
+.osk-key.cur{
+  background:#ffd447 !important;color:#1b2236 !important;
+  outline:3px solid #1b2236;transform:scale(1.06);z-index:2;
+}
+@media (max-width:460px){.actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="stone-frame">
+  <div class="moss-bar"></div>
+  <div class="hdr">
+    <h1 class="title">WI-FI DO CELO ARCADE</h1>
+    <a class="px-btn sm" id="backLink" href="/?skip=1" data-nav="1">← JOGOS</a>
+  </div>
+
+  <div class="status" id="statusBox">
+    <span>MODO: <b id="stMode">...</b></span>
+    <span>REDE: <b id="stSsid">...</b></span>
+    <span>IP: <b id="stIp">...</b></span>
+  </div>
+
+  <div class="scan-head">
+    <span>REDES WI-FI PRÓXIMAS</span>
+    <button class="px-btn sm gold" id="scanBtn" type="button" data-nav="1">PROCURAR REDES</button>
+  </div>
+  <div class="nets" id="nets">
+    <div style="padding:10px;text-align:center;font-weight:800;font-size:12px">Buscando redes 2.4GHz...</div>
+  </div>
+
+  <form method="POST" action="/api/wifi" id="wifiForm">
+    <label for="ssid">Nome do Wi-Fi (SSID)</label>
+    <input id="ssid" name="ssid" required maxlength="63" placeholder="Toque em uma rede acima ou aperte A para digitar" data-nav="1" data-osk="Nome do Wi-Fi (SSID)">
+
+    <label for="pass">Senha do Wi-Fi</label>
+    <div class="row-inp">
+      <input id="pass" name="pass" type="password" maxlength="63" placeholder="Aperte A para abrir o teclado virtual" data-nav="1" data-osk="Senha do Wi-Fi">
+      <button class="px-btn sm" id="eyeBtn" type="button" data-nav="1">VER</button>
+    </div>
+
+    <label for="ip">IP Fixo Único do Celo Arcade</label>
+    <input id="ip" name="ip" maxlength="15" value="192.168.1.200" placeholder="Ex: 192.168.1.200 (vazio = automático)" data-nav="1" data-osk="IP Fixo (ex: 192.168.1.200)">
+    <div class="hint">
+      Com IP fixo, o console sempre abre no mesmo endereço na TV e no PC (ex: <b>http://192.168.1.200</b>).
+    </div>
+
+    <div class="actions">
+      <button class="px-btn green full" id="saveBtn" type="submit" data-nav="1">SALVAR E CONECTAR</button>
+    </div>
+  </form>
+
+  <form method="POST" action="/api/wifi" style="margin-top:8px" id="apForm">
+    <input type="hidden" name="ssid" value="">
+    <input type="hidden" name="pass" value="">
+    <input type="hidden" name="ip" value="192.168.1.200">
+    <button class="px-btn" id="apBtn" type="submit" style="width:100%" data-nav="1">USAR MODO DIRETO (CELOARCADE)</button>
+  </form>
+
+  <div class="ctrl-bar">
+    CONTROLE: ▲▼ Navegar • A Selecionar / Teclado • B Voltar
+  </div>
+</div>
+
+<!-- Retro On-Screen Keyboard for Gamepad / Phone Controller -->
+<div class="osk-ov" id="oskOv">
+  <div class="osk-box">
+    <div class="osk-head">
+      <span id="oskLabel">DIGITAR TEXTO</span>
+      <span style="font-size:11px;color:#3d4a66">A=Tecla • B=Apagar • X=MAIÚSC • START=OK</span>
+    </div>
+    <div class="osk-val" id="oskVal"></div>
+    <div class="osk-rows" id="oskRows"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const netsEl = document.getElementById('nets');
+  const scanBtn = document.getElementById('scanBtn');
+  const ssidEl = document.getElementById('ssid');
+  const passEl = document.getElementById('pass');
+  const ipEl = document.getElementById('ip');
+  const eyeBtn = document.getElementById('eyeBtn');
+  const backLink = document.getElementById('backLink');
+  const oskOv = document.getElementById('oskOv');
+  const oskLabel = document.getElementById('oskLabel');
+  const oskVal = document.getElementById('oskVal');
+  const oskRows = document.getElementById('oskRows');
+
+  if (location.search.includes('first=1')) {
+    backLink.textContent = 'PULAR → JOGOS';
+  }
+
+  eyeBtn.addEventListener('click', () => {
+    const show = passEl.type === 'password';
+    passEl.type = show ? 'text' : 'password';
+    eyeBtn.textContent = show ? 'OCULTAR' : 'VER';
+  });
+
+  fetch('/api/info').then(r => r.json()).then(d => {
+    document.getElementById('stMode').textContent = d.mode === 'STA' ? 'ROTEADOR' : 'AP DIRETO';
+    document.getElementById('stSsid').textContent = d.ssid || '-';
+    document.getElementById('stIp').textContent = d.ip || '-';
+    if (d.static_ip) ipEl.value = d.static_ip;
+  }).catch(() => {});
+
+  function signalLevel(rssi) {
+    if (rssi >= -55) return 4;
+    if (rssi >= -68) return 3;
+    if (rssi >= -80) return 2;
+    return 1;
+  }
+
+  async function scan() {
+    scanBtn.disabled = true;
+    scanBtn.textContent = 'BUSCANDO...';
+    netsEl.innerHTML = '<div style="padding:12px;text-align:center;font-weight:800;font-size:12px">Escaneando redes 2.4GHz...</div>';
+    try {
+      const res = await fetch('/api/scan');
+      const list = await res.json();
+      if (!Array.isArray(list) || list.length === 0) {
+        netsEl.innerHTML = '<div style="padding:12px;text-align:center;font-weight:800;font-size:12px">Nenhuma rede encontrada. Tente novamente.</div>';
+      } else {
+        netsEl.innerHTML = '';
+        list.forEach(n => {
+          const item = document.createElement('div');
+          item.className = 'net';
+          item.dataset.nav = '1';
+          const lv = signalLevel(n.rssi);
+          const bars = [1, 2, 3, 4].map(b => `<div class="bar${b <= lv ? ' on' : ''}" style="height:${3 + b * 2.5}px"></div>`).join('');
+          item.innerHTML = `
+            <div class="net-left"><span class="net-ssid"></span></div>
+            <div class="net-right">
+              <span class="lock">${n.open ? 'ABERTA' : 'SENHA'}</span>
+              <div class="bars">${bars}</div>
+            </div>`;
+          item.querySelector('.net-ssid').textContent = n.ssid;
+          item.addEventListener('click', () => {
+            document.querySelectorAll('.net').forEach(el => el.classList.remove('sel'));
+            item.classList.add('sel');
+            ssidEl.value = n.ssid;
+            if (!n.open) {
+              focusElement(passEl);
+              if (usedController) openOsk(passEl);
+            }
+          });
+          netsEl.appendChild(item);
+        });
+      }
+    } catch (_) {
+      netsEl.innerHTML = '<div style="padding:12px;text-align:center;font-weight:800;font-size:12px">Erro ao escanear. Verifique a conexão.</div>';
+    }
+    scanBtn.disabled = false;
+    scanBtn.textContent = 'PROCURAR REDES';
+    rebuildNav();
+  }
+
+  scanBtn.addEventListener('click', scan);
+  scan();
+
+  // ===== ON-SCREEN VIRTUAL KEYBOARD (OSK) =====
+  const ROWS_LO = [
+    ['1','2','3','4','5','6','7','8','9','0','-','_'],
+    ['q','w','e','r','t','y','u','i','o','p','@','.'],
+    ['a','s','d','f','g','h','j','k','l','!','#','$'],
+    ['SHIFT','z','x','c','v','b','n','m','⌫'],
+    ['ESPAÇO','LIMPAR','CANCELAR','OK']
+  ];
+  const ROWS_HI = [
+    ['1','2','3','4','5','6','7','8','9','0','+','='],
+    ['Q','W','E','R','T','Y','U','I','O','P','*','/'],
+    ['A','S','D','F','G','H','J','K','L','?','&','%'],
+    ['SHIFT','Z','X','C','V','B','N','M','⌫'],
+    ['ESPAÇO','LIMPAR','CANCELAR','OK']
+  ];
+  let oskOpen = false, oskShift = false, oskR = 1, oskC = 0, oskTarget = null, oskText = '';
+
+  function renderOsk() {
+    const rows = oskShift ? ROWS_HI : ROWS_LO;
+    if (oskR >= rows.length) oskR = rows.length - 1;
+    if (oskC >= rows[oskR].length) oskC = rows[oskR].length - 1;
+    oskVal.textContent = oskText + '▌';
+    oskRows.innerHTML = '';
+    rows.forEach((row, r) => {
+      const rEl = document.createElement('div');
+      rEl.className = 'osk-row';
+      row.forEach((k, c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'osk-key';
+        if (k === 'ESPAÇO' || k === 'OK' || k === 'SHIFT') b.classList.add('wide');
+        if (k === 'OK') b.classList.add('ok');
+        if (k === '⌫' || k === 'LIMPAR') b.classList.add('del');
+        if (k === 'SHIFT' && oskShift) b.classList.add('sh');
+        if (r === oskR && c === oskC) b.classList.add('cur');
+        b.textContent = k;
+        b.addEventListener('click', () => { oskR = r; oskC = c; pressOskKey(k); });
+        rEl.appendChild(b);
+      });
+      oskRows.appendChild(rEl);
+    });
+  }
+
+  function openOsk(inputEl) {
+    oskTarget = inputEl;
+    oskText = inputEl.value || '';
+    oskLabel.textContent = inputEl.dataset.osk || 'DIGITAR';
+    oskOpen = true;
+    oskR = 1; oskC = 0;
+    oskOv.classList.add('show');
+    renderOsk();
+  }
+
+  function closeOsk(save) {
+    if (save && oskTarget) oskTarget.value = oskText;
+    oskOpen = false;
+    oskOv.classList.remove('show');
+  }
+
+  function pressOskKey(k) {
+    if (k === 'SHIFT') { oskShift = !oskShift; }
+    else if (k === '⌫') { oskText = oskText.slice(0, -1); }
+    else if (k === 'ESPAÇO') { oskText += ' '; }
+    else if (k === 'LIMPAR') { oskText = ''; }
+    else if (k === 'CANCELAR') { closeOsk(false); return; }
+    else if (k === 'OK') { closeOsk(true); return; }
+    else { oskText += k; }
+    renderOsk();
+  }
+
+  // ===== FULL CONTROLLER NAVIGATION (PHONE WS + XBOX/PS GAMEPAD API) =====
+  let navEls = [];
+  let navIdx = 0;
+  let usedController = false;
+  let padNet = 0, padGp = 0, padNow = 0, padPrev = 0;
+  let repeatDir = 0, repeatAt = 0;
+
+  function rebuildNav() {
+    navEls = Array.from(document.querySelectorAll('[data-nav="1"]')).filter(el => el.offsetParent !== null);
+    if (navIdx >= navEls.length) navIdx = Math.max(0, navEls.length - 1);
+    updateFocus();
+  }
+  function focusElement(el) {
+    rebuildNav();
+    const idx = navEls.indexOf(el);
+    if (idx >= 0) { navIdx = idx; updateFocus(); }
+  }
+  function updateFocus() {
+    document.querySelectorAll('.gp-focus').forEach(el => el.classList.remove('gp-focus'));
+    if (!usedController || !navEls.length) return;
+    const el = navEls[navIdx];
+    if (el) {
+      el.classList.add('gp-focus');
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  rebuildNav();
+
+  // Connect to ESP32 WebSocket to receive Phone Controller inputs
+  let ws = null;
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(proto + location.host + '/ws');
+    ws.onopen = () => ws.send('R:TV');
+    ws.onmessage = (ev) => {
+      const m = String(ev.data || '');
+      if (m === 'CMD:HOME') {
+        location.href = '/?skip=1';
+      } else if (m.startsWith('B:')) {
+        const pts = m.split(':'), mk = parseInt(pts[2], 10) || 0;
+        padNet = mk;
+        if (mk) usedController = true;
+      }
+    };
+    ws.onclose = () => setTimeout(connectWS, 1500);
+    ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  }
+  connectWS();
+
+  function pollGamepad() {
+    padGp = 0;
+    if (!navigator.getGamepads) return;
+    const list = navigator.getGamepads();
+    for (let i = 0; i < list.length; i++) {
+      const gp = list[i];
+      if (!gp || !gp.connected) continue;
+      const b = gp.buttons;
+      const ax0 = gp.axes[0] || 0, ax1 = gp.axes[1] || 0;
+      if ((b[12] && b[12].pressed) || ax1 < -0.4) padGp |= 1;
+      if ((b[13] && b[13].pressed) || ax1 > 0.4) padGp |= 2;
+      if ((b[14] && b[14].pressed) || ax0 < -0.4) padGp |= 4;
+      if ((b[15] && b[15].pressed) || ax0 > 0.4) padGp |= 8;
+      if (b[0] && b[0].pressed) padGp |= 16;   // A / X
+      if (b[1] && b[1].pressed) padGp |= 32;   // B / O
+      if (b[2] && b[2].pressed) padGp |= 256;  // X / Square
+      if (b[9] && b[9].pressed) padGp |= 64;   // Start
+      if (b[8] && b[8].pressed) padGp |= 128;  // Back/Menu
+      if (padGp) usedController = true;
+      break;
+    }
+  }
+
+  function handleNavAction(dir) {
+    if (oskOpen) {
+      const rows = oskShift ? ROWS_HI : ROWS_LO;
+      if (dir === 1) oskR = (oskR + rows.length - 1) % rows.length;
+      if (dir === 2) oskR = (oskR + 1) % rows.length;
+      if (dir === 4) oskC = (oskC + rows[oskR].length - 1) % rows[oskR].length;
+      if (dir === 8) oskC = (oskC + 1) % rows[oskR].length;
+      if (oskC >= rows[oskR].length) oskC = rows[oskR].length - 1;
+      renderOsk();
+      return;
+    }
+    rebuildNav();
+    if (!navEls.length) return;
+    if (dir === 1 || dir === 4) navIdx = (navIdx + navEls.length - 1) % navEls.length;
+    if (dir === 2 || dir === 8) navIdx = (navIdx + 1) % navEls.length;
+    updateFocus();
+  }
+
+  function tick(now) {
+    pollGamepad();
+    padPrev = padNow;
+    padNow = padNet | padGp;
+    const just = padNow & (~padPrev);
+
+    const dir = (padNow & 1) ? 1 : (padNow & 2) ? 2 : (padNow & 4) ? 4 : (padNow & 8) ? 8 : 0;
+    if (dir) {
+      if (dir !== repeatDir) {
+        repeatDir = dir;
+        repeatAt = now + 320;
+        handleNavAction(dir);
+      } else if (now >= repeatAt) {
+        repeatAt = now + 115;
+        handleNavAction(dir);
+      }
+    } else {
+      repeatDir = 0;
+    }
+
+    if (oskOpen) {
+      const rows = oskShift ? ROWS_HI : ROWS_LO;
+      if (just & 16) pressOskKey(rows[oskR][oskC]);
+      else if (just & 32) pressOskKey('⌫');
+      else if (just & 256) pressOskKey('SHIFT');
+      else if (just & 64) closeOsk(true);
+      else if (just & 128) closeOsk(false);
+    } else {
+      if (just & 16 || just & 64) {
+        rebuildNav();
+        const el = navEls[navIdx];
+        if (el) {
+          if (el.tagName === 'INPUT') openOsk(el);
+          else el.click();
+        }
+      } else if (just & 32 || just & 128) {
+        location.href = '/?skip=1';
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

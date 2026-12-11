@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celo Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:#141a29;display:flex;align-items:center;justify-content:center;
+  font-family:"Courier New",Consolas,monospace;
+}
+#gc{
+  width:100vw;height:100vh;max-width:177.78vh;max-height:56.25vw;
+  display:block;cursor:pointer;background:#2ea8ff;
+  box-shadow:0 0 0 4px #1b2236;
+}
+
+/* ===== FULL-SCREEN CONSOLE GAMES VIEW (10-FOOT TV UI) ===== */
+#gamesView{
+  position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
+  background-color:#161e31;
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size:18px 18px;
+  color:#eef4fa;
+}
+#gamesView.show{display:flex}
+
+.g-header{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:14px 24px;background:#1d2740;border-bottom:4px solid #0e1320;
+  box-shadow:0 4px 0 rgba(0,0,0,.25);flex-shrink:0;
+}
+.g-cats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-tag{
+  background:#0e1320;color:#9aa8bd;border:2px solid #445373;
+  padding:3px 7px;font-size:11px;font-weight:900;border-radius:4px;
+}
+.cat-pill{
+  background:#283554;color:#c7d4e8;border:3px solid #0e1320;
+  padding:7px 14px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;transition:transform .1s;
+}
+.cat-pill .cnt{
+  background:rgba(0,0,0,.35);color:#ffd447;padding:1px 7px;font-size:11px;
+}
+.cat-pill.active{background:#f5c542;color:#1b2236;box-shadow:inset 0 3px 0 #ffea85,inset 0 -3px 0 #b88214}
+.cat-pill.active .cnt{background:#1b2236;color:#ffd447}
+.cat-pill.active.nes{background:#e63946;color:#fff;box-shadow:inset 0 3px 0 #ff8a93,inset 0 -3px 0 #8f1621}
+.cat-pill.active.snes{background:#8b45e6;color:#fff;box-shadow:inset 0 3px 0 #cda6ff,inset 0 -3px 0 #4d1c91}
+
+.g-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.st-pill{
+  background:#111726;border:3px solid #354566;padding:6px 12px;
+  display:flex;flex-direction:column;gap:4px;min-width:250px;
+}
+.st-top{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:900}
+.st-top b{color:#ffd447}
+.st-top.warn b{color:#ff6b6b}
+.st-bar{height:8px;background:#26324d;display:flex;overflow:hidden;border:1px solid #46577a}
+.st-nes{background:#e63946;height:100%;transition:width .25s}
+.st-snes{background:#9b59ff;height:100%;transition:width .25s}
+.st-sub{font-size:10px;color:#9ab0cc;font-weight:800}
+
+.cbtn{
+  background:#59d888;color:#1b2236;border:3px solid #0e1320;
+  box-shadow:inset 0 3px 0 #9effbf,inset 0 -3px 0 #268a4b;
+  padding:9px 14px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
+}
+.cbtn:active{transform:translateY(2px)}
+.cbtn.sec{background:#a6b4c8;box-shadow:inset 0 3px 0 #dce5f2,inset 0 -3px 0 #6a7890}
+.cbtn.y{background:#f5c542;box-shadow:inset 0 3px 0 #ffea85,inset 0 -3px 0 #b88214}
+.cbtn.r{background:#e63946;color:#fff;box-shadow:inset 0 3px 0 #ff8a93,inset 0 -3px 0 #8f1621}
+
+.rx-banner{
+  display:none;background:#ffd447;color:#1b2236;padding:7px 24px;
+  font-size:13px;font-weight:900;text-align:center;border-bottom:3px solid #0e1320;
+}
+.rx-banner.show{display:block}
+
+/* Main Cartridge Grid */
+.g-body{
+  flex:1;min-height:0;overflow-y:auto;padding:24px 28px;
+}
+.g-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(228px, 1fr));
+  gap:20px;
+  align-content:start;
+}
+
+/* Retro Cartridge Card */
+.cart{
+  position:relative;display:flex;flex-direction:column;
+  height:186px;border-radius:10px 10px 6px 6px;
+  background:#283450;border:4px solid #0e1320;
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.14),inset 0 -6px 0 rgba(0,0,0,.35),0 6px 0 rgba(0,0,0,.35);
+  padding:12px 14px 14px;cursor:pointer;
+  transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.cart::before{
+  content:"";position:absolute;top:0;left:18px;right:18px;height:7px;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 10px,transparent 10px 16px);
+}
+.cart.nes{background:linear-gradient(180deg,#394154 0%,#282e3d 100%)}
+.cart.snes{background:linear-gradient(180deg,#3e365c 0%,#292340 100%)}
+.cart:hover{transform:translateY(-3px)}
+.cart.cur{
+  transform:scale(1.045);
+  border-color:#ffd447;
+  box-shadow:0 0 0 4px #0e1320, 0 10px 24px rgba(0,0,0,.55), inset 0 3px 0 rgba(255,234,133,.35);
+  z-index:3;
+}
+
+.cart-top{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;
+}
+.badge-sys{
+  font-size:10px;font-weight:900;padding:3px 7px;border:2px solid #0e1320;letter-spacing:.6px;
+}
+.badge-sys.nes{background:#e63946;color:#fff}
+.badge-sys.snes{background:#8b45e6;color:#fff}
+.cart-sz{font-size:11px;font-weight:800;color:#9eb2ce}
+
+.cart-label{
+  flex:1;margin-top:10px;border-radius:4px;border:3px solid #0e1320;
+  background:#eef4fa;color:#1b2236;padding:10px 10px 8px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+.cart-stripe{position:absolute;left:0;top:0;bottom:0;width:8px}
+.cart-title{
+  padding-left:8px;font-size:15px;font-weight:900;line-height:1.25;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.cart-foot{
+  padding-left:8px;display:flex;align-items:center;justify-content:space-between;
+  font-size:10px;font-weight:900;color:#5b6b84;margin-top:4px;
+}
+.cart.cur .cart-play{color:#187a32}
+.cart-del{
+  background:transparent;border:none;color:#c92a37;font-family:inherit;
+  font-size:11px;font-weight:900;cursor:pointer;padding:2px 4px;
+}
+.cart-del:hover{text-decoration:underline}
+
+/* Add Game Card inside Grid */
+.cart.add-card{
+  background:rgba(40,52,80,.45);border:4px dashed #5d7094;box-shadow:none;
+  align-items:center;justify-content:center;text-align:center;gap:10px;color:#b9cae3;
+}
+.cart.add-card::before{display:none}
+.cart.add-card.cur{
+  background:rgba(89,216,136,.16);border-style:solid;border-color:#ffd447;color:#fff;
+}
+.add-plus{
+  width:52px;height:52px;border:3px solid currentColor;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;
+}
+
+/* Console Bottom Button Prompts */
+.g-footer{
+  display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;
+  padding:10px 20px;background:#111726;border-top:3px solid #2b3857;
+  font-size:12px;font-weight:900;color:#c7d4e8;flex-shrink:0;
+}
+.prompt{display:inline-flex;align-items:center;gap:6px}
+.keycap{
+  display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;
+  padding:0 6px;border-radius:4px;background:#2b3857;color:#ffd447;
+  border:2px solid #4c5f87;font-size:11px;font-weight:900;
+}
+.keycap.a{background:#32c95a;color:#0e1320;border-color:#8dffab}
+.keycap.b{background:#e63946;color:#fff;border-color:#ff8a93}
+.keycap.x{background:#3482f6;color:#fff;border-color:#9cc4ff}
+.keycap.y{background:#f5c542;color:#0e1320;border-color:#ffea85}
+
+/* Drag overlay hint */
+.drag-ov{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(20,26,41,.88);border:8px dashed #ffd447;color:#ffd447;
+  font-size:28px;font-weight:900;text-align:center;pointer-events:none;
+}
+.drag-ov.show{display:flex}
+
+/* Unified Sub-Modals (Add Game + Delete Confirm) */
+.ov{
+  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(14,19,32,.84);z-index:45;padding:16px;color:#1b2236;
+}
+.ov.show{display:flex}
+.modal-card{
+  width:100%;max-width:680px;background:#d9e4f0;border:4px solid #1b2236;
+  box-shadow:0 0 0 4px #6a7890,0 0 0 8px #1b2236;padding:18px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.modal-card h3{margin:0;font-size:20px;font-weight:900}
+.add-split{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:center}
+@media (max-width:620px){.add-split{grid-template-columns:1fr}}
+.qr-panel{
+  background:#fff;border:3px solid #1b2236;padding:10px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.qr-panel canvas{display:block;width:190px;height:190px;image-rendering:pixelated}
+.qr-url{font-size:11px;font-weight:900;color:#14689c;word-break:break-all}
+.add-opts{display:flex;flex-direction:column;gap:10px}
+.add-opts p{margin:0;font-size:12px;font-weight:800;line-height:1.45;color:#2f3c56}
+.gp-focus{
+  outline:4px solid #ffd447 !important;
+  outline-offset:2px;
+  box-shadow:0 0 0 6px #1b2236 !important;
+}
+
+.confirm-card{
+  width:100%;max-width:440px;background:#d9e4f0;border:4px solid #1b2236;
+  box-shadow:0 0 0 4px #6a7890,0 0 0 8px #1b2236;padding:18px;text-align:center;
+  display:flex;flex-direction:column;gap:14px;
+}
+.confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Emulator Stage - STRICT 4:3 ORIGINAL ASPECT RATIO (NEVER STRETCHED!) */
+#emuStage{
+  position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;
+}
+#emuStage.show{display:flex}
+.emu-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#1b2236;color:#ffd447;padding:5px 12px;border-bottom:3px solid #6a7890;
+  font-size:12px;font-weight:900;flex-shrink:0;
+}
+#emuBox{
+  flex:1;position:relative;width:100%;min-height:0;overflow:hidden;
+  background:#000;display:flex;align-items:center;justify-content:center;
+}
+#emuBox > div{
+  width:100% !important;height:100% !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  background:#000 !important;
+}
+#emuBox canvas{
+  width:auto !important;height:100% !important;
+  max-width:100% !important;max-height:100% !important;
+  aspect-ratio:4 / 3 !important;object-fit:contain !important;
+  display:block !important;margin:auto !important;
+  image-rendering:pixelated !important;image-rendering:crisp-edges !important;
+  background:#000 !important;
+}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<input type="file" id="pcRomInput" accept=".nes,.sfc,.smc" multiple style="display:none">
+<input type="file" id="pcDirInput" webkitdirectory directory multiple style="display:none">
+<div class="drag-ov" id="dragOv">SOLTE OS JOGOS (.NES / .SFC / .SMC) AQUI!</div>
+
+<!-- FULL-SCREEN CONSOLE GAMES VIEW -->
+<div id="gamesView">
+  <div class="g-header">
+    <div class="g-cats">
+      <span class="sh-tag">L</span>
+      <button class="cat-pill active" id="catAll" type="button">TODOS <span class="cnt" id="cntAll">0</span></button>
+      <button class="cat-pill nes" id="catNes" type="button">NES <span class="cnt" id="cntNes">0</span></button>
+      <button class="cat-pill snes" id="catSnes" type="button">SNES <span class="cnt" id="cntSnes">0</span></button>
+      <span class="sh-tag">R</span>
+    </div>
+
+    <div class="g-right">
+      <div class="st-pill">
+        <div class="st-top" id="stTop">
+          <span>ARMAZENAMENTO</span>
+          <b id="stUsed">0.0 / 4.0 MB</b>
+        </div>
+        <div class="st-bar">
+          <div class="st-nes" id="barNes" style="width:0%"></div>
+          <div class="st-snes" id="barSnes" style="width:0%"></div>
+        </div>
+        <div class="st-sub" id="stCap">Cabem aprox. +4 SNES ou +16 NES</div>
+      </div>
+      <button class="cbtn" id="openAddBtn" type="button">+ ADICIONAR</button>
+      <button class="cbtn sec" id="closeGamesBtn" type="button">INÍCIO</button>
+    </div>
+  </div>
+
+  <div class="rx-banner" id="rxBanner">Recebendo jogo...</div>
+
+  <div class="g-body">
+    <div class="g-grid" id="romGrid"></div>
+  </div>
+
+  <div class="g-footer">
+    <span class="prompt"><span class="keycap">L/R</span> Categoria</span>
+    <span class="prompt"><span class="keycap">▲▼◀▶</span> Navegar</span>
+    <span class="prompt"><span class="keycap a">A</span> Jogar</span>
+    <span class="prompt"><span class="keycap y">Y</span> Adicionar</span>
+    <span class="prompt"><span class="keycap x">X</span> Deletar</span>
+    <span class="prompt"><span class="keycap b">B</span> Início</span>
+  </div>
+</div>
+
+<!-- UNIFIED ADD GAME MODAL (Phone QR /rom + PC File + PC roms/ Folder) -->
+<div class="ov" id="addModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>ADICIONAR JOGO (NES / SNES)</h3>
+      <span style="font-size:11px;font-weight:900;color:#5c6b80">LIMITE: 4.0 MB</span>
+    </div>
+    <div class="add-split">
+      <div class="qr-panel">
+        <div style="font-size:12px;font-weight:900">ENVIAR PELO CELULAR</div>
+        <canvas id="addQrCv" width="190" height="190"></canvas>
+        <div class="qr-url" id="addQrUrl"></div>
+      </div>
+      <div class="add-opts">
+        <p>Escaneie o QR Code ao lado com o celular para enviar arquivos <b>.nes</b>, <b>.sfc</b> ou <b>.smc</b> direto para a TV — ou adicione pelo PC:</p>
+        <button class="cbtn" id="addFileBtn" type="button" data-anav="1">ESCOLHER ARQUIVO (PC)</button>
+        <button class="cbtn y" id="addDirBtn" type="button" data-anav="1">IMPORTAR PASTA roms/ (PC)</button>
+        <button class="cbtn sec" id="closeAddBtn" type="button" data-anav="1">FECHAR (B)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="ov" id="delModal">
+  <div class="confirm-card">
+    <h3 style="margin:0;font-size:19px">DELETAR JOGO?</h3>
+    <div id="delName" style="font-size:15px;font-weight:900;color:#8f1621;word-break:break-word"></div>
+    <div style="font-size:12px;font-weight:800;color:#3d4a66">O espaço será liberado imediatamente para novos jogos.</div>
+    <div class="confirm-btns">
+      <button class="cbtn r" id="delYesBtn" type="button">SIM, DELETAR</button>
+      <button class="cbtn sec" id="delNoBtn" type="button">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMULATOR FULLSCREEN STAGE (4:3 ORIGINAL ASPECT RATIO) -->
+<div id="emuStage">
+  <div class="emu-bar">
+    <span id="emuTitle">CELO ARCADE</span>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span style="font-size:11px;color:#9ef7b2">START + SELECT = SAIR • 4:3 ORIGINAL</span>
+      <button class="cbtn r" id="exitEmuBtn" type="button" style="padding:4px 10px;font-size:11px">SAIR AOS JOGOS</button>
+    </div>
+  </div>
+  <div id="emuBox"></div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('gc');
+  const ctx = cv.getContext('2d');
+  const W = 1280, H = 720;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const r = cv.getBoundingClientRect();
+    const bw = Math.max(640, Math.round(r.width * dpr));
+    const bh = Math.max(360, Math.round(r.height * dpr));
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  if (!location.search.includes('skip=1')) {
+    fetch('/api/info').then(r => r.json()).then(d => {
+      if (d && d.first_run) location.replace('/wifi?first=1');
+    }).catch(() => {});
+  }
+
+  // ===== 1. OFFLINE QR MATRIX BUILDER =====
+  const QR = (() => {
+    const CAP_L = [0, 17, 32, 53, 78, 106];
+    const EC_CW = [0, 7, 10, 15, 20, 26];
+    const DATA_CW = [0, 19, 34, 55, 80, 108];
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30]];
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) {
+      EXP[i] = EXP[i + 255] = x; LOG[x] = i;
+      x <<= 1; if (x & 256) x ^= 0x11d;
+    }
+    const gfMul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+    function rsGen(deg) {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const np = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) { np[j] ^= p[j]; np[j + 1] ^= gfMul(p[j], EXP[i]); }
+        p = np;
+      }
+      return p;
+    }
+    function rsEnc(data, ecLen) {
+      const gen = rsGen(ecLen), res = data.concat(new Array(ecLen).fill(0));
+      for (let i = 0; i < data.length; i++) {
+        const f = res[i]; if (!f) continue;
+        for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+      }
+      return res.slice(data.length);
+    }
+    function makeBits(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      let ver = 1;
+      while (ver <= 5 && bytes.length > CAP_L[ver]) ver++;
+      if (ver > 5) ver = 5;
+      const bits = [];
+      const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      push(4, 4); push(bytes.length, 8);
+      for (const b of bytes.slice(0, CAP_L[ver])) push(b, 8);
+      const totalBits = DATA_CW[ver] * 8;
+      push(0, Math.min(4, totalBits - bits.length));
+      while (bits.length % 8) bits.push(0);
+      const cw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let v = 0; for (let b = 0; b < 8; b++) v = (v << 1) | bits[i + b]; cw.push(v);
+      }
+      for (let i = 0; cw.length < DATA_CW[ver]; i++) cw.push(i & 1 ? 0x11 : 0xec);
+      return { ver, full: cw.concat(rsEnc(cw, EC_CW[ver])) };
+    }
+    function build(text) {
+      const { ver, full } = makeBits(text);
+      const sz = 17 + ver * 4;
+      const m = Array.from({ length: sz }, () => new Int8Array(sz).fill(-1));
+      const fn = Array.from({ length: sz }, () => new Uint8Array(sz));
+      const setFn = (r, c, v) => { if (r >= 0 && c >= 0 && r < sz && c < sz) { m[r][c] = v; fn[r][c] = 1; } };
+      const finder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
+            (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          setFn(r0 + r, c0 + c, on ? 1 : 0);
+        }
+      };
+      finder(0, 0); finder(0, sz - 7); finder(sz - 7, 0);
+      for (let i = 8; i < sz - 8; i++) { setFn(6, i, (i & 1) ^ 1); setFn(i, 6, (i & 1) ^ 1); }
+      setFn(sz - 8, 8, 1);
+      for (const r of ALIGN[ver]) for (const c of ALIGN[ver]) {
+        if (fn[r][c]) continue;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+          setFn(r + dr, c + dc, (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) ? 1 : 0);
+      }
+      for (let i = 0; i < 9; i++) { if (!fn[8][i]) fn[8][i] = 2; if (!fn[i][8]) fn[i][8] = 2; }
+      for (let i = sz - 8; i < sz; i++) { fn[8][i] = 2; fn[i][8] = 2; }
+      let bitIdx = 0; const totalBits = full.length * 8;
+      for (let right = sz - 1; right > 0; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < sz; vert++) {
+          const r = ((right + 1) & 2) ? vert : (sz - 1 - vert);
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx; if (fn[r][c]) continue;
+            m[r][c] = bitIdx < totalBits ? (full[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1 : 0;
+            bitIdx++;
+          }
+        }
+      }
+      let bestPen = 1e9, bestGrid = null;
+      const maskFn = [
+        (r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+        (r, c) => ((r >> 1) + ((c / 3) | 0)) % 2 === 0, (r, c) => ((r * c) % 2 + (r * c) % 3) === 0,
+        (r, c) => (((r * c) % 2 + (r * c) % 3) % 2) === 0, (r, c) => (((r + c) % 2 + (r * c) % 3) % 2) === 0
+      ];
+      for (let mk = 0; mk < 8; mk++) {
+        const g = m.map(row => row.slice());
+        for (let r = 0; r < sz; r++) for (let c = 0; c < sz; c++) if (!fn[r][c] && maskFn[mk](r, c)) g[r][c] ^= 1;
+        let fmt = (1 << 3) | mk, rem = fmt << 10;
+        for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= (0x537 << (i - 10));
+        const b15 = ((fmt << 10) | rem) ^ 0x5412;
+        for (let i = 0; i < 6; i++) { g[8][i] = (b15 >> (14 - i)) & 1; g[sz - 1 - i][8] = (b15 >> i) & 1; }
+        g[8][7] = (b15 >> 8) & 1; g[8][8] = (b15 >> 7) & 1; g[7][8] = (b15 >> 6) & 1;
+        for (let i = 0; i < 6; i++) g[5 - i][8] = (b15 >> (5 - i)) & 1;
+        g[sz - 7][8] = (b15 >> 6) & 1; g[8][sz - 8] = (b15 >> 7) & 1;
+        for (let i = 0; i < 7; i++) g[8][sz - 7 + i] = (b15 >> (6 - i)) & 1;
+        let pen = 0;
+        for (let r = 0; r < sz; r++) {
+          let run = 1;
+          for (let c = 1; c < sz; c++) { if (g[r][c] === g[r][c - 1]) { if (++run === 5) pen += 3; else if (run > 5) pen++; } else run = 1; }
+        }
+        if (pen < bestPen) { bestPen = pen; bestGrid = g; }
+      }
+      return bestGrid;
+    }
+    const cache = {};
+    function renderTo(targetCtx, url, x, y, boxPx, border = true) {
+      if (!cache[url]) cache[url] = build(url);
+      const matrix = cache[url];
+      const sz = matrix.length, cell = Math.floor((boxPx - 16) / sz);
+      const qW = cell * sz, pad = Math.floor((boxPx - qW) / 2);
+      if (border) { targetCtx.fillStyle = '#1b2236'; targetCtx.fillRect(x - 4, y - 4, boxPx + 8, boxPx + 8); }
+      targetCtx.fillStyle = '#ffffff'; targetCtx.fillRect(x, y, boxPx, boxPx);
+      targetCtx.fillStyle = '#1b2236';
+      for (let r = 0; r < sz; r++) for (let c = 0; c < sz; c++) {
+        if (matrix[r][c]) targetCtx.fillRect(x + pad + c * cell, y + pad + r * cell, cell, cell);
+      }
+    }
+    return { draw: (url, x, y, boxPx) => renderTo(ctx, url, x, y, boxPx, true), renderTo };
+  })();
+
+  // ===== 2. RETRO UI SFX =====
+  const SFX = (() => {
+    let ac = null, on = true;
+    const init = () => {
+      if (!on) return null;
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      return ac;
+    };
+    const tone = (f0, f1, dur, type = 'square', vol = 0.08, dly = 0) => {
+      const c = init(); if (!c) return;
+      const t = c.currentTime + dly, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.01);
+    };
+    return {
+      unlock: init, toggle: () => { on = !on; if (on) SFX.select(); }, isOn: () => on,
+      blip: () => tone(540, 720, 0.045, 'square', 0.07),
+      select: () => { tone(523, 523, 0.05, 'square', 0.08, 0); tone(784, 784, 0.08, 'square', 0.08, 0.05); }
+    };
+  })();
+
+  // ===== 3. INPUT, XBOX/PS GAMEPAD API & WEBSOCKET =====
+  const BIT = { U: 1, D: 2, L: 4, R: 8, A: 16, B: 32, START: 64, MENU: 128, X: 256, Y: 512, LSH: 1024, RSH: 2048 };
+  const padNet = { 1: 0, 2: 0 }, padKey = { 1: 0, 2: 0 }, padGp = { 1: 0, 2: 0 };
+  const padNow = { 1: 0, 2: 0 }, padPrev = { 1: 0, 2: 0 };
+  const conn = { p1: false, p2: false, gp1: false, gp2: false };
+  let ws = null;
+  let activeEmu = null; // null | 'NES' | 'SNES'
+  let exitHoldMs = 0;
+
+  function sendPadMode(mode) { if (ws && ws.readyState === 1) ws.send('MODE:' + mode); }
+
+  function pollGamepads() {
+    padGp[1] = 0; padGp[2] = 0;
+    conn.gp1 = false; conn.gp2 = false;
+    if (!navigator.getGamepads) return;
+    const list = navigator.getGamepads();
+    let slot = 1;
+    for (let i = 0; i < list.length && slot <= 2; i++) {
+      const gp = list[i];
+      if (!gp || !gp.connected) continue;
+      let m = 0;
+      const b = gp.buttons;
+      const ax0 = gp.axes[0] || 0, ax1 = gp.axes[1] || 0;
+      if ((b[12] && b[12].pressed) || ax1 < -0.35) m |= BIT.U;
+      if ((b[13] && b[13].pressed) || ax1 > 0.35) m |= BIT.D;
+      if ((b[14] && b[14].pressed) || ax0 < -0.35) m |= BIT.L;
+      if ((b[15] && b[15].pressed) || ax0 > 0.35) m |= BIT.R;
+      if (activeEmu === 'SNES') {
+        if (b[1] && b[1].pressed) m |= BIT.A;
+        if (b[0] && b[0].pressed) m |= BIT.B;
+        if (b[3] && b[3].pressed) m |= BIT.X;
+        if (b[2] && b[2].pressed) m |= BIT.Y;
+        if (b[4] && b[4].pressed) m |= BIT.LSH;
+        if (b[5] && b[5].pressed) m |= BIT.RSH;
+      } else if (activeEmu === 'NES') {
+        if (b[1] && b[1].pressed) m |= BIT.A;
+        if ((b[0] && b[0].pressed) || (b[2] && b[2].pressed)) m |= BIT.B;
+      } else {
+        // Console UI Navigation: Xbox A / PS X = A(Confirm), Xbox B / PS O = B(Back), Xbox X = X(Del), Xbox Y = Y(Add)
+        if (b[0] && b[0].pressed) m |= BIT.A;
+        if (b[1] && b[1].pressed) m |= BIT.B;
+        if (b[2] && b[2].pressed) m |= BIT.X;
+        if (b[3] && b[3].pressed) m |= BIT.Y;
+        if (b[4] && b[4].pressed) m |= BIT.LSH;
+        if (b[5] && b[5].pressed) m |= BIT.RSH;
+      }
+      if (b[9] && b[9].pressed) m |= BIT.START;
+      if (b[8] && b[8].pressed) m |= BIT.MENU;
+      padGp[slot] = m;
+      if (slot === 1) conn.gp1 = true; else conn.gp2 = true;
+      slot++;
+    }
+  }
+
+  const keyMap = {
+    ArrowUp: [1, BIT.U], ArrowDown: [1, BIT.D], ArrowLeft: [1, BIT.L], ArrowRight: [1, BIT.R],
+    KeyX: [1, BIT.A], KeyZ: [1, BIT.B], Space: [1, BIT.A], KeyS: [1, BIT.X], KeyA: [1, BIT.Y],
+    KeyQ: [1, BIT.LSH], KeyW: [1, BIT.RSH], Enter: [1, BIT.START], ShiftRight: [1, BIT.MENU], Escape: [1, BIT.MENU],
+    KeyI: [2, BIT.U], KeyK: [2, BIT.D], KeyJ: [2, BIT.L], KeyL: [2, BIT.R],
+    KeyU: [2, BIT.A], KeyH: [2, BIT.B], KeyO: [2, BIT.X], KeyN: [2, BIT.Y],
+    KeyP: [2, BIT.LSH], KeyM: [2, BIT.RSH], KeyB: [2, BIT.START], KeyV: [2, BIT.MENU]
+  };
+  window.addEventListener('keydown', (e) => {
+    SFX.unlock();
+    if (e.code === 'Escape' && activeEmu) { exitEmulator(); return; }
+    const k = keyMap[e.code];
+    if (k && activeEmu !== 'SNES') { e.preventDefault(); padKey[k[0]] |= k[1]; }
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = keyMap[e.code];
+    if (k) padKey[k[0]] &= ~k[1];
+  });
+  window.addEventListener('blur', () => { padKey[1] = 0; padKey[2] = 0; });
+
+  const pressed = (p, b) => !!((padNow[p] & ~padPrev[p]) & b);
+  const anyPressed = (b) => pressed(1, b) || pressed(2, b);
+
+  // ===== 4. CONSOLE GAMES LIBRARY (IndexedDB, 4 MB LIMIT, 2D CARTRIDGE GRID) =====
+  const MAX_STORAGE_BYTES = 4 * 1024 * 1024; // 4.0 MB safe limit
+  const CAT_ALL = 'ALL';
+  const CAT_NES = 'Nintendo (NES)';
+  const CAT_SNES = 'Super Nintendo (SNES)';
+  const CAT_ORDER = [CAT_ALL, CAT_NES, CAT_SNES];
+
+  const gamesView = document.getElementById('gamesView');
+  const romGrid = document.getElementById('romGrid');
+  const rxBanner = document.getElementById('rxBanner');
+  const addModal = document.getElementById('addModal');
+  const delModal = document.getElementById('delModal');
+  const delNameEl = document.getElementById('delName');
+  const delYesBtn = document.getElementById('delYesBtn');
+  const delNoBtn = document.getElementById('delNoBtn');
+  const emuStage = document.getElementById('emuStage');
+  const emuBox = document.getElementById('emuBox');
+  const emuTitle = document.getElementById('emuTitle');
+  const pcRomInput = document.getElementById('pcRomInput');
+  const pcDirInput = document.getElementById('pcDirInput');
+  const dragOv = document.getElementById('dragOv');
+
+  const catAllBtn = document.getElementById('catAll');
+  const catNesBtn = document.getElementById('catNes');
+  const catSnesBtn = document.getElementById('catSnes');
+
+  let activeCat = CAT_ALL;
+  let cachedRoms = [];
+  let gridCards = [];
+  let gridIdx = 0;
+  let addNavEls = [];
+  let addNavIdx = 0;
+  let pendingDelete = null;
+  let delFocusYes = false;
+
+  function detectCat(name) { return /\.nes$/i.test(name) ? CAT_NES : CAT_SNES; }
+
+  // Clean ugly ROM filename tags: "Legend of Zelda, The - A Link to the Past (USA) [!].sfc" -> "The Legend of Zelda - A Link to the Past"
+  function cleanRomTitle(name) {
+    let s = name.replace(/\.(nes|sfc|smc)$/i, '');
+    s = s.replace(/\s*(\([^)]*\)|\[[^\]]*\])/g, '').trim();
+    s = s.replace(/^(.+),\s*The(\s*[-:]|$)/i, 'The $1$2');
+    return s || name;
+  }
+  function hashAccent(str) {
+    const pal = ['#e63946', '#2db7f5', '#52c932', '#f59e0b', '#8b45e6', '#ec4899', '#14b8a6'];
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return pal[Math.abs(h) % pal.length];
+  }
+  function fmtSize(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+  }
+
+  let romDb = null;
+  function openRomDb() {
+    if (romDb) return Promise.resolve(romDb);
+    return new Promise((res, rej) => {
+      const req = indexedDB.open('CeloArcadeROMs', 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore('roms', { keyPath: 'name' }); };
+      req.onsuccess = () => { romDb = req.result; res(romDb); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function getTotalUsedBytes() {
+    const all = await listRomsDb();
+    return all.reduce((sum, it) => sum + (it.size || 0), 0);
+  }
+  async function saveRomDb(name, u8) {
+    const db = await openRomDb();
+    const cat = detectCat(name);
+    return new Promise((res, rej) => {
+      const tx = db.transaction('roms', 'readwrite');
+      tx.objectStore('roms').put({
+        name, cat, size: u8.byteLength,
+        data: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)
+      });
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function listRomsDb() {
+    const db = await openRomDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('roms', 'readonly');
+      const req = tx.objectStore('roms').getAll();
+      req.onsuccess = () => res(req.result || []);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function deleteRomDb(name) {
+    const db = await openRomDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('roms', 'readwrite');
+      tx.objectStore('roms').delete(name);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+
+  function showBanner(msg, ms = 0) {
+    rxBanner.textContent = msg;
+    rxBanner.classList.add('show');
+    if (ms > 0) setTimeout(() => rxBanner.classList.remove('show'), ms);
+  }
+
+  function updateStorageUI(all) {
+    let nesBytes = 0, snesBytes = 0, nesCnt = 0, snesCnt = 0;
+    all.forEach(it => {
+      const cat = it.cat || detectCat(it.name);
+      if (cat === CAT_NES) { nesBytes += it.size || 0; nesCnt++; }
+      else { snesBytes += it.size || 0; snesCnt++; }
+    });
+    const total = nesBytes + snesBytes;
+    const pct = Math.min(100, (total / MAX_STORAGE_BYTES) * 100);
+    const nesPct = Math.min(100, (nesBytes / MAX_STORAGE_BYTES) * 100);
+    const snesPct = Math.min(100 - nesPct, (snesBytes / MAX_STORAGE_BYTES) * 100);
+    const free = Math.max(0, MAX_STORAGE_BYTES - total);
+    const freeSnes = Math.floor(free / (512 * 1024)); // ~512 KB avg SNES (SMW/SMK)
+    const freeNes = Math.floor(free / (256 * 1024));  // ~256 KB avg NES
+
+    document.getElementById('cntAll').textContent = nesCnt + snesCnt;
+    document.getElementById('cntNes').textContent = nesCnt;
+    document.getElementById('cntSnes').textContent = snesCnt;
+    document.getElementById('stUsed').textContent = `${(total / 1048576).toFixed(2)} / 4.00 MB`;
+    document.getElementById('stTop').classList.toggle('warn', pct >= 85);
+    document.getElementById('barNes').style.width = nesPct.toFixed(2) + '%';
+    document.getElementById('barSnes').style.width = snesPct.toFixed(2) + '%';
+    document.getElementById('stCap').textContent = free < 128 * 1024
+      ? 'Memória quase cheia — delete um jogo (X)'
+      : `Livre: ${fmtSize(free)} • ~${freeSnes} SNES ou ~${freeNes} NES`;
+  }
+
+  function updateGridFocus() {
+    gridCards.forEach((el, i) => el.classList.toggle('cur', i === gridIdx));
+    const el = gridCards[gridIdx];
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function getGridCols() {
+    if (gridCards.length < 2) return 1;
+    const y0 = gridCards[0].offsetTop;
+    let cols = 0;
+    for (let i = 0; i < gridCards.length; i++) {
+      if (gridCards[i].offsetTop === y0) cols++; else break;
+    }
+    return Math.max(1, cols);
+  }
+
+  function setCategory(cat) {
+    activeCat = cat;
+    catAllBtn.classList.toggle('active', cat === CAT_ALL);
+    catNesBtn.classList.toggle('active', cat === CAT_NES);
+    catSnesBtn.classList.toggle('active', cat === CAT_SNES);
+    gridIdx = 0;
+    renderRomGrid();
+  }
+  catAllBtn.addEventListener('click', () => { SFX.blip(); setCategory(CAT_ALL); });
+  catNesBtn.addEventListener('click', () => { SFX.blip(); setCategory(CAT_NES); });
+  catSnesBtn.addEventListener('click', () => { SFX.blip(); setCategory(CAT_SNES); });
+
+  function renderRomGrid() {
+    const filtered = cachedRoms
+      .filter(it => activeCat === CAT_ALL || (it.cat || detectCat(it.name)) === activeCat)
+      .sort((a, b) => cleanRomTitle(a.name).localeCompare(cleanRomTitle(b.name)));
+
+    romGrid.innerHTML = '';
+    gridCards = [];
+
+    filtered.forEach((it, idx) => {
+      const isNes = (it.cat || detectCat(it.name)) === CAT_NES;
+      const title = cleanRomTitle(it.name);
+      const card = document.createElement('div');
+      card.className = 'cart ' + (isNes ? 'nes' : 'snes');
+      card.dataset.romName = it.name;
+      card.innerHTML = `
+        <div class="cart-top">
+          <span class="badge-sys ${isNes ? 'nes' : 'snes'}">${isNes ? 'NES' : 'SNES'}</span>
+          <span class="cart-sz">${fmtSize(it.size || 0)}</span>
+        </div>
+        <div class="cart-label">
+          <div class="cart-stripe" style="background:${hashAccent(title)}"></div>
+          <div class="cart-title"></div>
+          <div class="cart-foot">
+            <span class="cart-play">► JOGAR</span>
+            <button class="cart-del" type="button">DELETAR</button>
+          </div>
+        </div>`;
+      card.querySelector('.cart-title').textContent = title;
+      card.addEventListener('mouseenter', () => { gridIdx = idx; updateGridFocus(); });
+      card.addEventListener('click', () => launchRom(it));
+      card.querySelector('.cart-del').addEventListener('click', (e) => { e.stopPropagation(); askDeleteRom(it.name); });
+      romGrid.appendChild(card);
+      gridCards.push(card);
+    });
+
+    // Always include a clean "+ ADICIONAR JOGO" card at the end of the grid
+    const addCard = document.createElement('div');
+    addCard.className = 'cart add-card';
+    addCard.dataset.action = 'add';
+    addCard.innerHTML = `<div class="add-plus">+</div><div style="font-size:14px;font-weight:900">ADICIONAR JOGO</div><div style="font-size:11px;opacity:.8">Celular (QR) ou PC</div>`;
+    const addIdx = gridCards.length;
+    addCard.addEventListener('mouseenter', () => { gridIdx = addIdx; updateGridFocus(); });
+    addCard.addEventListener('click', openAddModal);
+    romGrid.appendChild(addCard);
+    gridCards.push(addCard);
+
+    if (gridIdx >= gridCards.length) gridIdx = Math.max(0, gridCards.length - 1);
+    updateGridFocus();
+  }
+
+  async function refreshRomLibrary() {
+    try {
+      cachedRoms = await listRomsDb();
+      updateStorageUI(cachedRoms);
+      renderRomGrid();
+    } catch (_) {
+      romGrid.innerHTML = '<div style="padding:20px;font-weight:900">Erro ao ler biblioteca local.</div>';
+    }
+  }
+
+  function openGamesView() {
+    gamesView.classList.add('show');
+    refreshRomLibrary();
+  }
+
+  // Unified Add Game Modal (with inline QR Code for /rom!)
+  function openAddModal() {
+    SFX.select();
+    const romUrl = location.origin + '/rom';
+    document.getElementById('addQrUrl').textContent = romUrl;
+    const qcv = document.getElementById('addQrCv');
+    QR.renderTo(qcv.getContext('2d'), romUrl, 0, 0, 190, false);
+    addModal.classList.add('show');
+    addNavEls = Array.from(addModal.querySelectorAll('[data-anav="1"]'));
+    addNavIdx = 0;
+    updateAddFocus();
+  }
+  function updateAddFocus() {
+    addNavEls.forEach((el, i) => el.classList.toggle('gp-focus', i === addNavIdx));
+  }
+  function closeAddModal() { addModal.classList.remove('show'); }
+
+  function askDeleteRom(name) {
+    pendingDelete = name;
+    delNameEl.textContent = cleanRomTitle(name);
+    delFocusYes = false;
+    updateDelFocus();
+    delModal.classList.add('show');
+  }
+  function updateDelFocus() {
+    delYesBtn.classList.toggle('gp-focus', delFocusYes);
+    delNoBtn.classList.toggle('gp-focus', !delFocusYes);
+  }
+  async function confirmDelete(yes) {
+    const target = pendingDelete;
+    pendingDelete = null;
+    delModal.classList.remove('show');
+    if (yes && target) {
+      await deleteRomDb(target);
+      SFX.select();
+      await refreshRomLibrary();
+    }
+  }
+  delYesBtn.addEventListener('click', () => confirmDelete(true));
+  delNoBtn.addEventListener('click', () => confirmDelete(false));
+
+  async function handlePcRomFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    closeAddModal();
+    let used = await getTotalUsedBytes();
+    let added = 0, skipped = 0;
+    for (const f of fileList) {
+      if (!/\.(nes|sfc|smc)$/i.test(f.name)) continue;
+      if (used + f.size > MAX_STORAGE_BYTES) { skipped++; continue; }
+      const ab = await f.arrayBuffer();
+      await saveRomDb(f.name, new Uint8Array(ab));
+      used += f.size;
+      added++;
+    }
+    await refreshRomLibrary();
+    if (skipped > 0) {
+      showBanner(`Limite de 4 MB atingido! ${added} adicionado(s), ${skipped} não coube(ram) — delete algum jogo (X) para liberar espaço.`, 4500);
+    } else if (added > 0) {
+      showBanner(`${added} jogo(s) adicionado(s) com sucesso!`, 2500);
+    }
+  }
+
+  document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+  document.getElementById('closeGamesBtn').addEventListener('click', () => { gamesView.classList.remove('show'); SFX.blip(); });
+  document.getElementById('addFileBtn').addEventListener('click', () => { pcRomInput.value = ''; pcRomInput.click(); });
+  document.getElementById('addDirBtn').addEventListener('click', () => { pcDirInput.value = ''; pcDirInput.click(); });
+  document.getElementById('closeAddBtn').addEventListener('click', () => { closeAddModal(); SFX.blip(); });
+  pcRomInput.addEventListener('change', () => handlePcRomFiles(pcRomInput.files));
+  pcDirInput.addEventListener('change', () => handlePcRomFiles(pcDirInput.files));
+
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; dragOv.classList.add('show'); });
+  window.addEventListener('dragover', (e) => { e.preventDefault(); });
+  window.addEventListener('dragleave', (e) => { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dragOv.classList.remove('show'); });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault(); dragDepth = 0; dragOv.classList.remove('show');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      gamesView.classList.add('show');
+      handlePcRomFiles(e.dataTransfer.files);
+    }
+  });
+
+  // ===== 5. EMULATORS: NES (JSNES) & SNES (snes9x2005) — 4:3 ORIGINAL =====
+  const loadedScripts = {};
+  function loadScript(src) {
+    if (loadedScripts[src]) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = src;
+      sc.onload = () => { loadedScripts[src] = true; res(); };
+      sc.onerror = () => rej(new Error('Falha ao carregar ' + src));
+      document.head.appendChild(sc);
+    });
+  }
+
+  const SNES_P1_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', a: 'KeyX', b: 'KeyZ', x: 'KeyS', y: 'KeyA', l: 'KeyQ', r: 'KeyW', start: 'Enter', select: 'ShiftRight' };
+  const SNES_P2_KEYS = { up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', a: 'KeyU', b: 'KeyH', x: 'KeyO', y: 'KeyN', l: 'KeyP', r: 'KeyM', start: 'KeyB', select: 'KeyV' };
+  const SNES_BIT_MAP = [
+    [BIT.U, 'up'], [BIT.D, 'down'], [BIT.L, 'left'], [BIT.R, 'right'],
+    [BIT.A, 'a'], [BIT.B, 'b'], [BIT.X, 'x'], [BIT.Y, 'y'],
+    [BIT.LSH, 'l'], [BIT.RSH, 'r'], [BIT.START, 'start'], [BIT.MENU, 'select']
+  ];
+  const emuPrevMask = { 1: 0, 2: 0 };
+
+  function syncSnesInputs() {
+    if (typeof window.updateInputSuperNintendo !== 'function') return;
+    for (let p = 1; p <= 2; p++) {
+      const mask = padNet[p] | padGp[p];
+      const prev = emuPrevMask[p];
+      if (mask !== prev) {
+        const keys = p === 1 ? SNES_P1_KEYS : SNES_P2_KEYS;
+        for (const [bit, name] of SNES_BIT_MAP) {
+          const nowOn = !!(mask & bit), prevOn = !!(prev & bit);
+          if (nowOn !== prevOn) window.updateInputSuperNintendo(keys[name], nowOn);
+        }
+        emuPrevMask[p] = mask;
+      }
+    }
+  }
+
+  let nesInst = null, nesCtx = null, nesImg = null, nesBuf32 = null, nesAudioCtx = null, nesAudioNode = null;
+  const nesAudioL = new Float32Array(8192), nesAudioR = new Float32Array(8192);
+  let nesAudWrite = 0, nesAudRead = 0;
+
+  function syncNesInputs() {
+    if (!nesInst || !window.jsnes) return;
+    const C = window.jsnes.Controller;
+    const map = [
+      [BIT.U, C.BUTTON_UP], [BIT.D, C.BUTTON_DOWN], [BIT.L, C.BUTTON_LEFT], [BIT.R, C.BUTTON_RIGHT],
+      [BIT.A, C.BUTTON_A], [BIT.B, C.BUTTON_B], [BIT.START, C.BUTTON_START], [BIT.MENU, C.BUTTON_SELECT]
+    ];
+    for (let p = 1; p <= 2; p++) {
+      const mask = padNet[p] | padGp[p] | padKey[p];
+      const prev = emuPrevMask[p];
+      if (mask !== prev) {
+        for (const [bit, btn] of map) {
+          const nowOn = !!(mask & bit), prevOn = !!(prev & bit);
+          if (nowOn && !prevOn) nesInst.buttonDown(p, btn);
+          else if (!nowOn && prevOn) nesInst.buttonUp(p, btn);
+        }
+        emuPrevMask[p] = mask;
+      }
+    }
+  }
+
+  function startNesEmu(arrayBuffer) {
+    emuBox.innerHTML = '';
+    const ncv = document.createElement('canvas');
+    ncv.width = 256; ncv.height = 240;
+    emuBox.appendChild(ncv);
+    nesCtx = ncv.getContext('2d');
+    nesImg = nesCtx.createImageData(256, 240);
+    nesBuf32 = new Uint32Array(nesImg.data.buffer);
+    nesAudWrite = 0; nesAudRead = 0;
+
+    if (SFX.isOn()) {
+      try {
+        nesAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        nesAudioNode = nesAudioCtx.createScriptProcessor(1024, 0, 2);
+        nesAudioNode.onaudioprocess = (e) => {
+          const outL = e.outputBuffer.getChannelData(0), outR = e.outputBuffer.getChannelData(1);
+          for (let i = 0; i < outL.length; i++) {
+            if (nesAudRead !== nesAudWrite) {
+              outL[i] = nesAudioL[nesAudRead]; outR[i] = nesAudioR[nesAudRead];
+              nesAudRead = (nesAudRead + 1) & 8191;
+            } else { outL[i] = 0; outR[i] = 0; }
+          }
+        };
+        nesAudioNode.connect(nesAudioCtx.destination);
+      } catch (_) {}
+    }
+
+    nesInst = new window.jsnes.NES({
+      onFrame: (fb) => {
+        for (let i = 0; i < 61440; i++) nesBuf32[i] = 0xFF000000 | fb[i];
+        nesCtx.putImageData(nesImg, 0, 0);
+      },
+      onAudioSample: (l, r) => {
+        nesAudioL[nesAudWrite] = l; nesAudioR[nesAudWrite] = r;
+        nesAudWrite = (nesAudWrite + 1) & 8191;
+      }
+    });
+
+    const u8 = new Uint8Array(arrayBuffer);
+    let bin = '';
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    nesInst.loadROM(bin);
+    activeEmu = 'NES';
+    sendPadMode('NES');
+  }
+
+  async function launchRom(item) {
+    const isNes = (item.cat || detectCat(item.name)) === CAT_NES;
+    showBanner(isNes ? 'Carregando Nintendo (NES)...' : 'Carregando Super Nintendo (SNES)...');
+    try {
+      await loadScript(isNes ? '/nes.min.js' : '/snes.min.js');
+      rxBanner.classList.remove('show');
+      gamesView.classList.remove('show');
+      emuStage.classList.add('show');
+      emuTitle.textContent = (isNes ? 'NES — ' : 'SNES — ') + cleanRomTitle(item.name);
+      emuPrevMask[1] = 0; emuPrevMask[2] = 0; exitHoldMs = 0;
+
+      if (isNes) {
+        startNesEmu(item.data);
+      } else {
+        emuBox.innerHTML = '';
+        activeEmu = 'SNES';
+        sendPadMode('SNES');
+        window.embedSuperNintendo({
+          container: 'emuBox',
+          name: item.name,
+          rom: item.data,
+          soundEnabled: SFX.isOn(),
+          showMobileControls: false,
+          backText: 'SAIR', soundText: 'SOM', loadText: 'CARREGAR', saveText: 'SALVAR',
+          player1: SNES_P1_KEYS, player2: SNES_P2_KEYS
+        });
+      }
+    } catch (err) {
+      showBanner('Erro ao iniciar emulador: ' + (err && err.message ? err.message : err), 3500);
+    }
+  }
+
+  function exitEmulator() {
+    sendPadMode('SNES');
+    location.replace('/?skip=1&games=1');
+  }
+  document.getElementById('exitEmuBtn').addEventListener('click', exitEmulator);
+
+  // ===== 6. WEBSOCKET + PHONE ROM UPLOAD RELAY =====
+  let rxRom = null;
+  function b64ToU8(b64) {
+    const bin = atob(b64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(proto + location.host + '/ws');
+    ws.onopen = () => ws.send('R:TV');
+    ws.onmessage = async (ev) => {
+      const m = String(ev.data || '');
+      if (m.startsWith('B:')) {
+        const pts = m.split(':'), sl = parseInt(pts[1], 10), mk = parseInt(pts[2], 10) || 0;
+        if (sl === 1 || sl === 2) { padNet[sl] = mk; SFX.unlock(); }
+      } else if (m === 'CMD:HOME') {
+        if (activeEmu) {
+          sendPadMode('SNES');
+          location.replace('/?skip=1');
+        } else {
+          delModal.classList.remove('show');
+          addModal.classList.remove('show');
+          gamesView.classList.remove('show');
+          showPadQR = false;
+          SFX.blip();
+        }
+      } else if (m.startsWith('P:')) {
+        const pts = m.split(':');
+        conn.p1 = pts[1] === '1'; conn.p2 = pts[2] === '1';
+      } else if (m.startsWith('M:S:')) {
+        const rest = m.slice(4), sep = rest.indexOf(':');
+        const total = parseInt(rest.slice(0, sep), 10) || 0;
+        const name = rest.slice(sep + 1) || 'jogo.sfc';
+        const used = await getTotalUsedBytes();
+        if (used + total * 2048 > MAX_STORAGE_BYTES) {
+          if (ws && ws.readyState === 1) ws.send('A:FULL');
+          closeAddModal();
+          gamesView.classList.add('show');
+          showBanner('Limite de 4 MB atingido! Delete algum jogo (X) para enviar outro.', 4000);
+          return;
+        }
+        rxRom = { name, total, chunks: new Array(total), received: 0 };
+        closeAddModal();
+        showPadQR = false;
+        gamesView.classList.add('show');
+        showBanner(`Recebendo do celular: ${cleanRomTitle(name)} (0%)...`);
+        if (ws && ws.readyState === 1) ws.send('A:S');
+      } else if (m.startsWith('M:C:') && rxRom) {
+        const rest = m.slice(4), sep = rest.indexOf(':');
+        const idx = parseInt(rest.slice(0, sep), 10);
+        rxRom.chunks[idx] = b64ToU8(rest.slice(sep + 1));
+        rxRom.received++;
+        if (idx % 6 === 0 || rxRom.received === rxRom.total) {
+          const pct = Math.round((rxRom.received / Math.max(1, rxRom.total)) * 100);
+          showBanner(`Recebendo do celular: ${cleanRomTitle(rxRom.name)} (${pct}%)...`);
+        }
+        if (ws && ws.readyState === 1) ws.send('A:' + idx);
+      } else if (m.startsWith('M:E:') && rxRom) {
+        const cur = rxRom; rxRom = null;
+        let totalLen = 0;
+        for (const c of cur.chunks) if (c) totalLen += c.length;
+        const full = new Uint8Array(totalLen);
+        let off = 0;
+        for (const c of cur.chunks) if (c) { full.set(c, off); off += c.length; }
+        await saveRomDb(cur.name, full);
+        await refreshRomLibrary();
+        launchRom({ name: cur.name, cat: detectCat(cur.name), size: full.byteLength, data: full.buffer });
+      }
+    };
+    ws.onclose = () => setTimeout(connectWS, 1500);
+    ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  }
+  connectWS();
+
+  // ===== 7. TITLE SCREEN CANVAS =====
+  function pxText(txt, x, y, size = 24, cTop = '#ffffff', cBot = null, align = 'center', outline = '#1b2236') {
+    ctx.save();
+    ctx.font = `900 ${size}px "Courier New",Consolas,system-ui,sans-serif`;
+    ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (outline) {
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, size * 0.2); ctx.strokeStyle = outline;
+      ctx.strokeText(txt, x, y + Math.max(2, size * 0.08)); ctx.strokeText(txt, x, y);
+    }
+    if (cBot) {
+      const g = ctx.createLinearGradient(0, y - size * 0.45, 0, y + size * 0.45);
+      g.addColorStop(0, cTop); g.addColorStop(0.55, cTop); g.addColorStop(0.56, cBot); g.addColorStop(1, cBot);
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = cTop;
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+
+  function stoneBox(x, y, w, h, selected = false, bg = '#a6b4c8', hi = '#dce5f2', sh = '#6a7890', label = '', txtSz = 22) {
+    const fBg = selected ? '#f5c542' : bg, fHi = selected ? '#ffea85' : hi, fSh = selected ? '#b88214' : sh;
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = fBg; ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+    ctx.fillStyle = fHi; ctx.fillRect(x + 4, y + 4, w - 8, 6);
+    ctx.fillStyle = fSh; ctx.fillRect(x + 4, y + h - 10, w - 8, 6);
+    if (label) pxText(label, x + w / 2, y + h / 2 + 1, txtSz, '#ffffff', selected ? '#ffea85' : '#dce5f2', 'center');
+  }
+
+  function drawSky(clouds, offset = 0) {
+    const bands = ['#2ea8ff', '#4bc2ff', '#72d6ff', '#a3e8ff'], bh = [165, 155, 165, 235];
+    let y = 0;
+    for (let i = 0; i < bands.length; i++) { ctx.fillStyle = bands[i]; ctx.fillRect(0, y, W, bh[i]); y += bh[i]; }
+    clouds.forEach(cl => {
+      const cx = cl.x, cy = cl.y;
+      ctx.fillStyle = '#1b2236'; ctx.fillRect(cx + 14, cy - 2, 76, 28); ctx.fillRect(cx - 2, cy + 12, 108, 28);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 16, cy, 72, 24); ctx.fillRect(cx, cy + 14, 104, 22);
+      ctx.fillStyle = '#d7f4ff'; ctx.fillRect(cx + 6, cy + 30, 92, 6);
+    });
+    for (let i = 0; i < 9; i++) {
+      const tx = ((i * 176 - Math.floor(offset * 0.25)) % (W + 176) + (W + 176)) % (W + 176) - 88;
+      const th = 90 + (i % 3) * 32;
+      ctx.fillStyle = '#52d68a';
+      ctx.fillRect(tx + 22, 592 - th, 16, th); ctx.fillRect(tx + 10, 592 - th + 24, 40, th - 40); ctx.fillRect(tx, 592 - th + 48, 60, th - 56);
+    }
+  }
+
+  function drawGround(y, h = 128) {
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(0, y - 4, W, 4);
+    ctx.fillStyle = '#9ef763'; ctx.fillRect(0, y, W, 8);
+    ctx.fillStyle = '#52c932'; ctx.fillRect(0, y + 8, W, 16);
+    ctx.fillStyle = '#7a4526'; ctx.fillRect(0, y + 24, W, h - 24);
+    ctx.fillStyle = '#4e2916';
+    for (let py = y + 32; py < y + h; py += 32)
+      for (let px = (((py / 32) | 0) & 1) * 24; px < W; px += 48) ctx.fillRect(px, py, 24, 14);
+  }
+
+  function drawMushroomHouse(x, y, t) {
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(x + 8, y - 24, 32, 80);
+    ctx.fillStyle = '#8b9bb0'; ctx.fillRect(x + 12, y - 20, 24, 72);
+    ctx.fillStyle = '#dce5f2'; ctx.fillRect(x + 12, y - 20, 8, 72);
+    for (let i = 0; i < 4; i++) {
+      const p = ((t * 0.55 + i * 0.25) % 1);
+      const sx = x + 16 + Math.sin(p * 6 + i) * 12, sy = y - 40 - p * 105, sr = Math.max(8, Math.round(22 - p * 12));
+      ctx.fillStyle = p < 0.7 ? '#ffffff' : '#d7f4ff'; ctx.fillRect(sx, sy, sr, sr);
+    }
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(x + 32, y + 56, 136, 88);
+    ctx.fillStyle = '#f2dec0'; ctx.fillRect(x + 40, y + 64, 120, 72);
+    ctx.fillStyle = '#9c5c34'; ctx.fillRect(x + 104, y + 80, 36, 56);
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(x + 52, y + 80, 36, 32);
+    ctx.fillStyle = '#72d6ff'; ctx.fillRect(x + 56, y + 84, 28, 24);
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(x + 24, y + 24, 152, 40); ctx.fillRect(x + 40, y + 4, 120, 24);
+    ctx.fillStyle = '#e63946'; ctx.fillRect(x + 32, y + 28, 136, 28); ctx.fillRect(x + 48, y + 8, 104, 24);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 60, y + 16, 16, 12); ctx.fillRect(x + 112, y + 20, 20, 12); ctx.fillRect(x + 44, y + 36, 12, 12);
+    ctx.fillStyle = '#ffd447'; ctx.fillRect(x + 32, y + 52, 136, 8);
+  }
+
+  let titleIdx = 0, showPadQR = false, hotSpots = [];
+  const titleClouds = [{ x: 140, y: 70 }, { x: 580, y: 50 }, { x: 980, y: 95 }];
+  const titleItems = ['JOGOS', 'CONECTAR CONTROLE', 'CONFIGURAR WI-FI'];
+  function addHot(x, y, w, h, fn) { hotSpots.push({ x, y, w, h, fn }); }
+
+  cv.addEventListener('click', (e) => {
+    SFX.unlock();
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
+    for (let i = hotSpots.length - 1; i >= 0; i--) {
+      const h = hotSpots[i];
+      if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) { h.fn(); return; }
+    }
+  });
+
+  function runTitleAction(idx) {
+    SFX.select();
+    if (idx === 0) openGamesView();
+    else if (idx === 1) showPadQR = true;
+    else if (idx === 2) location.href = '/wifi';
+  }
+
+  function drawTitle(t) {
+    drawSky(titleClouds, t * 24);
+    drawGround(592, 128);
+    drawMushroomHouse(72, 448, t);
+    ctx.fillStyle = '#9c5c34';
+    for (let x = 264; x < 408; x += 36) ctx.fillRect(x, 544, 16, 48);
+    ctx.fillRect(256, 556, 152, 8); ctx.fillRect(256, 576, 152, 8);
+    ctx.fillStyle = '#7a4526'; ctx.fillRect(1136, 544, 16, 48);
+    ctx.fillStyle = '#1b2236'; ctx.fillRect(1104, 508, 80, 44);
+    ctx.fillStyle = '#d49017'; ctx.fillRect(1108, 512, 72, 36);
+    pxText('>', 1144, 530, 26, '#e63946', null, 'center', null);
+
+    pxText('CELO ARCADE', W / 2, 118, 76, '#ffd447', '#d49017', 'center');
+    pxText('NINTENDO (NES)  •  SUPER NINTENDO (SNES)', W / 2, 176, 20, '#ffffff', null, 'center');
+
+    titleItems.forEach((lbl, i) => {
+      const y = 236 + i * 86, sel = i === titleIdx;
+      stoneBox(410, y, 460, 64, sel, '#a6b4c8', '#dce5f2', '#6a7890', (sel ? '► ' : '') + lbl, 24);
+      addHot(410, y, 460, 64, () => { titleIdx = i; runTitleAction(i); });
+    });
+
+    const p1Txt = conn.gp1 ? 'GAMEPAD' : (conn.p1 ? 'ONLINE' : 'OFF');
+    const p2Txt = conn.gp2 ? 'GAMEPAD' : (conn.p2 ? 'ONLINE' : 'OFF');
+    pxText(`P1: ${p1Txt}   P2: ${p2Txt}`, 28, 668, 22, (conn.p1 || conn.p2 || conn.gp1 || conn.gp2) ? '#9ef763' : '#ffd447', null, 'left');
+    pxText(`${location.host}`, W / 2, 668, 22, '#ffffff', null, 'center');
+    pxText(`SOM: ${SFX.isOn() ? 'ON' : 'OFF'}`, W - 28, 668, 22, '#ffd447', null, 'right');
+    addHot(W - 180, 640, 170, 60, () => SFX.toggle());
+    addHot(16, 640, 340, 60, () => { showPadQR = true; SFX.select(); });
+  }
+
+  function drawPadQROverlay() {
+    const url = location.origin + '/controle';
+    ctx.fillStyle = 'rgba(27,34,54,0.78)'; ctx.fillRect(0, 0, W, H);
+    stoneBox(290, 60, 700, 600, false, '#d9e4f0', '#ffffff', '#6a7890');
+    pxText('CONECTAR CONTROLE NO CELULAR', W / 2, 114, 27, '#ffd447', '#d49017', 'center');
+    pxText('1o CELULAR = JOGADOR 1   •   2o CELULAR = JOGADOR 2', W / 2, 156, 17, '#1b2236', null, 'center', null);
+    QR.draw(url, W / 2 - 135, 190, 270);
+    pxText(url, W / 2, 498, 24, '#14689c', null, 'center', null);
+    pxText(`P1: ${conn.p1 ? 'ONLINE' : 'OFFLINE'}   |   P2: ${conn.p2 ? 'ONLINE' : 'OFFLINE'}`, W / 2, 538, 19, '#2b8524', null, 'center', null);
+    stoneBox(W / 2 - 130, 574, 260, 52, true, '#f5c542', '#ffea85', '#b88214', 'FECHAR (B)', 22);
+    addHot(0, 0, W, H, () => { showPadQR = false; SFX.blip(); });
+  }
+
+  if (location.search.includes('games=1')) openGamesView();
+
+  // ===== 8. MAIN LOOP (2D GRID GAMEPAD NAV + MODALS + NES/SNES) =====
+  let lastT = performance.now(), nesAccum = 0;
+
+  function loop(now) {
+    resizeCanvas();
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    pollGamepads();
+    padPrev[1] = padNow[1]; padPrev[2] = padNow[2];
+    padNow[1] = padNet[1] | padKey[1] | padGp[1];
+    padNow[2] = padNet[2] | padKey[2] | padGp[2];
+
+    if (activeEmu) {
+      if (activeEmu === 'SNES') syncSnesInputs();
+      else if (activeEmu === 'NES' && nesInst) {
+        syncNesInputs();
+        nesAccum += dt;
+        const step = 1 / 60;
+        let frames = 0;
+        while (nesAccum >= step && frames < 2) { nesInst.frame(); nesAccum -= step; frames++; }
+      }
+      const combo = ((padNow[1] & (BIT.START | BIT.MENU)) === (BIT.START | BIT.MENU)) ||
+                    ((padNow[2] & (BIT.START | BIT.MENU)) === (BIT.START | BIT.MENU));
+      if (combo) { exitHoldMs += dt * 1000; if (exitHoldMs >= 800) { exitEmulator(); return; } }
+      else exitHoldMs = 0;
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (delModal.classList.contains('show')) {
+      if (anyPressed(BIT.L | BIT.R)) { delFocusYes = !delFocusYes; updateDelFocus(); SFX.blip(); }
+      else if (anyPressed(BIT.A | BIT.START)) confirmDelete(delFocusYes);
+      else if (anyPressed(BIT.B | BIT.MENU)) confirmDelete(false);
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (addModal.classList.contains('show')) {
+      if (anyPressed(BIT.D | BIT.R)) { addNavIdx = (addNavIdx + 1) % addNavEls.length; updateAddFocus(); SFX.blip(); }
+      else if (anyPressed(BIT.U | BIT.L)) { addNavIdx = (addNavIdx + addNavEls.length - 1) % addNavEls.length; updateAddFocus(); SFX.blip(); }
+      else if (anyPressed(BIT.A | BIT.START)) { if (addNavEls[addNavIdx]) addNavEls[addNavIdx].click(); }
+      else if (anyPressed(BIT.B | BIT.MENU)) { closeAddModal(); SFX.blip(); }
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (gamesView.classList.contains('show')) {
+      if (anyPressed(BIT.LSH)) {
+        const i = CAT_ORDER.indexOf(activeCat);
+        SFX.blip(); setCategory(CAT_ORDER[(i + CAT_ORDER.length - 1) % CAT_ORDER.length]);
+      } else if (anyPressed(BIT.RSH)) {
+        const i = CAT_ORDER.indexOf(activeCat);
+        SFX.blip(); setCategory(CAT_ORDER[(i + 1) % CAT_ORDER.length]);
+      } else if (anyPressed(BIT.R) && gridCards.length) {
+        gridIdx = (gridIdx + 1) % gridCards.length; updateGridFocus(); SFX.blip();
+      } else if (anyPressed(BIT.L) && gridCards.length) {
+        gridIdx = (gridIdx + gridCards.length - 1) % gridCards.length; updateGridFocus(); SFX.blip();
+      } else if (anyPressed(BIT.D) && gridCards.length) {
+        const cols = getGridCols();
+        gridIdx = Math.min(gridCards.length - 1, gridIdx + cols); updateGridFocus(); SFX.blip();
+      } else if (anyPressed(BIT.U) && gridCards.length) {
+        const cols = getGridCols();
+        gridIdx = Math.max(0, gridIdx - cols); updateGridFocus(); SFX.blip();
+      } else if (anyPressed(BIT.A | BIT.START) && gridCards[gridIdx]) {
+        gridCards[gridIdx].click();
+      } else if (anyPressed(BIT.Y)) {
+        openAddModal();
+      } else if (anyPressed(BIT.X) && gridCards[gridIdx] && gridCards[gridIdx].dataset.romName) {
+        SFX.blip(); askDeleteRom(gridCards[gridIdx].dataset.romName);
+      } else if (anyPressed(BIT.B | BIT.MENU)) {
+        gamesView.classList.remove('show'); SFX.blip();
+      }
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    const t = now / 1000;
+    hotSpots = [];
+    if (showPadQR) {
+      drawTitle(t);
+      drawPadQROverlay();
+      if (anyPressed(BIT.A | BIT.B | BIT.START | BIT.MENU)) { showPadQR = false; SFX.blip(); }
+    } else {
+      titleClouds.forEach(c => { c.x += 22 * dt; if (c.x > W + 40) c.x = -120; });
+      if (anyPressed(BIT.D)) { titleIdx = (titleIdx + 1) % titleItems.length; SFX.blip(); }
+      if (anyPressed(BIT.U)) { titleIdx = (titleIdx + titleItems.length - 1) % titleItems.length; SFX.blip(); }
+      if (anyPressed(BIT.A | BIT.START)) runTitleAction(titleIdx);
+      drawTitle(t);
+    }
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

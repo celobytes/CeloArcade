@@ -1,0 +1,30 @@
+# Build artifacts
+build/
+*.bin
+*.elf
+*.map
+*.o
+*.d
+.pio/
+
+# ROM files (keep copyrighted ROMs out of Git)
+roms/**/*.nes
+roms/**/*.sfc
+roms/**/*.smc
+roms/**/*.fig
+roms/**/*.swc
+roms/**/*.zip
+roms/**/*.7z
+*.nes
+*.sfc
+*.smc
+
+# IDE & Editors
+.vscode/
+.idea/
+*.sublime-*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
