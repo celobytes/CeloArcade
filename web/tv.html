@@ -374,39 +374,39 @@ html,body{
       tGames: 'JOGOS', tPad: 'CONECTAR CONTROLE', tWifi: 'CONFIGURAR WI-FI', tLang: 'IDIOMA: PORTUGUES',
       sound: 'SOM', all: 'TODOS', storage: 'ARMAZENAMENTO', addBtn: '+ ADICIONAR', homeBtn: 'INÍCIO',
       pCat: 'Categoria', pNav: 'Navegar', pPlay: 'Jogar', pAdd: 'Adicionar', pDel: 'Deletar', pHome: 'Início',
-      addTitle: 'ADICIONAR JOGO (NES / SNES)', limit: 'LIMITE: 4.0 MB', phoneSend: 'ENVIAR PELO CELULAR',
-      addDesc: 'Escaneie o QR Code ao lado com o celular para enviar arquivos <b>.nes</b>, <b>.sfc</b> ou <b>.smc</b> direto para a TV — ou adicione pelo PC:',
+      addTitle: 'ADICIONAR JOGO (NES / SNES)', limit: 'FLASH ESP32 (GZIP)', phoneSend: 'ENVIAR PELO CELULAR',
+      addDesc: 'Escaneie o QR Code ao lado com o celular para enviar arquivos <b>.nes</b>, <b>.sfc</b> ou <b>.smc</b> direto para a memória do ESP32 — ou adicione pelo PC:',
       pickFile: 'ESCOLHER ARQUIVO (PC)', pickDir: 'IMPORTAR PASTA roms/ (PC)', closeB: 'FECHAR (B)',
-      delTitle: 'DELETAR JOGO?', delSub: 'O espaço será liberado imediatamente para novos jogos.',
+      delTitle: 'DELETAR JOGO?', delSub: 'O espaço na memória do ESP32 será liberado imediatamente.',
       delYes: 'SIM, DELETAR', delNo: 'CANCELAR',
       emuHint: 'START + SELECT = SAIR • 4:3 ORIGINAL', emuExit: 'SAIR AOS JOGOS',
       dragHint: 'SOLTE OS JOGOS (.NES / .SFC / .SMC) AQUI!',
       playTag: '► JOGAR', delTag: 'DELETAR', addCard: 'ADICIONAR JOGO', addSub: 'Celular (QR) ou PC',
       qrTitle: 'CONECTAR CONTROLE NO CELULAR', qrSub: '1o CELULAR = JOGADOR 1   •   2o CELULAR = JOGADOR 2',
-      memFull: 'Memória quase cheia — delete um jogo (X)',
-      freeLbl: (f, s, n) => `Livre: ${f} • ~${s} SNES ou ~${n} NES`,
-      rxMsg: (n, p) => `Recebendo do celular: ${n} (${p}%)...`,
-      limHit: (a, k) => `Limite de 4 MB atingido! ${a} adicionado(s), ${k} não coube(ram) — delete algum jogo (X).`,
-      addedOk: (a) => `${a} jogo(s) adicionado(s) com sucesso!`
+      memFull: 'Memória do ESP32 quase cheia — delete um jogo (X)',
+      freeLbl: (f, s, n) => `Livre no ESP32: ${f} • ~${s} SNES ou ~${n} NES`,
+      rxMsg: (n, p) => `Enviando para o ESP32: ${n} (${p}%)...`,
+      limHit: (a, k) => `Memória do ESP32 cheia! ${a} salvo(s), ${k} não coube(ram) — delete algum jogo (X).`,
+      addedOk: (a) => `${a} jogo(s) salvo(s) na memória do ESP32!`
     },
     en: {
       tGames: 'GAMES', tPad: 'CONNECT CONTROLLER', tWifi: 'WI-FI SETUP', tLang: 'LANGUAGE: ENGLISH',
       sound: 'SOUND', all: 'ALL', storage: 'STORAGE', addBtn: '+ ADD', homeBtn: 'HOME',
       pCat: 'Category', pNav: 'Navigate', pPlay: 'Play', pAdd: 'Add', pDel: 'Delete', pHome: 'Home',
-      addTitle: 'ADD GAME (NES / SNES)', limit: 'LIMIT: 4.0 MB', phoneSend: 'SEND FROM PHONE',
-      addDesc: 'Scan the QR Code with your phone to send <b>.nes</b>, <b>.sfc</b> or <b>.smc</b> files straight to the TV — or load from PC:',
+      addTitle: 'ADD GAME (NES / SNES)', limit: 'ESP32 FLASH (GZIP)', phoneSend: 'SEND FROM PHONE',
+      addDesc: 'Scan the QR Code with your phone to save <b>.nes</b>, <b>.sfc</b> or <b>.smc</b> files straight to ESP32 Flash — or upload from PC:',
       pickFile: 'CHOOSE FILE (PC)', pickDir: 'IMPORT roms/ FOLDER (PC)', closeB: 'CLOSE (B)',
-      delTitle: 'DELETE GAME?', delSub: 'Storage space will be freed immediately for new games.',
+      delTitle: 'DELETE GAME?', delSub: 'ESP32 Flash space will be freed immediately for new games.',
       delYes: 'YES, DELETE', delNo: 'CANCEL',
       emuHint: 'START + SELECT = EXIT • 4:3 ORIGINAL', emuExit: 'EXIT TO GAMES',
       dragHint: 'DROP YOUR GAMES (.NES / .SFC / .SMC) HERE!',
       playTag: '► PLAY', delTag: 'DELETE', addCard: 'ADD GAME', addSub: 'Phone (QR) or PC',
       qrTitle: 'CONNECT PHONE CONTROLLER', qrSub: '1st PHONE = PLAYER 1   •   2nd PHONE = PLAYER 2',
-      memFull: 'Storage almost full — delete a game (X)',
-      freeLbl: (f, s, n) => `Free: ${f} • ~${s} SNES or ~${n} NES`,
-      rxMsg: (n, p) => `Receiving from phone: ${n} (${p}%)...`,
-      limHit: (a, k) => `4 MB limit reached! ${a} added, ${k} skipped — delete a game (X) to free space.`,
-      addedOk: (a) => `${a} game(s) added successfully!`
+      memFull: 'ESP32 Flash almost full — delete a game (X)',
+      freeLbl: (f, s, n) => `ESP32 Free: ${f} • ~${s} SNES or ~${n} NES`,
+      rxMsg: (n, p) => `Uploading to ESP32: ${n} (${p}%)...`,
+      limHit: (a, k) => `ESP32 Flash full! ${a} saved, ${k} skipped — delete a game (X) to free space.`,
+      addedOk: (a) => `${a} game(s) saved to ESP32 Flash!`
     }
   };
   let lang = 'pt';
@@ -605,47 +605,113 @@ html,body{
 
   function sendPadMode(mode) { if (ws && ws.readyState === 1) ws.send('MODE:' + mode); }
 
+  function isBtnDown(b, idx) {
+    const btn = b && b[idx];
+    return !!(btn && (btn.pressed || btn.value > 0.5));
+  }
+
+  function decodeHat(val) {
+    // Standard HID POV Hat Switch on axes[9]: -1.0=U, -0.71=UR, -0.43=R, -0.14=DR, 0.14=D, 0.43=DL, 0.71=L, 1.0=UL, >1.2=neutral
+    if (typeof val !== 'number' || val < -1.05 || val > 1.05) return 0;
+    let m = 0;
+    if (val <= -0.6 || val >= 0.85) m |= BIT.U;
+    if (val >= -0.85 && val <= -0.05) m |= BIT.R;
+    if (val >= -0.25 && val <= 0.55) m |= BIT.D;
+    if (val >= 0.3 && val <= 1.05) m |= BIT.L;
+    return m;
+  }
+
+  const gpSlotByIndex = new Map(); // gp.index -> 1 or 2 (assigned when controller actually sends input)
+
+  window.addEventListener('gamepadconnected', () => { pollGamepads(); });
+  window.addEventListener('gamepaddisconnected', (e) => {
+    if (e && e.gamepad) gpSlotByIndex.delete(e.gamepad.index);
+    pollGamepads();
+  });
+
   function pollGamepads() {
     padGp[1] = 0; padGp[2] = 0;
     conn.gp1 = false; conn.gp2 = false;
     if (!navigator.getGamepads) return;
     const list = navigator.getGamepads();
-    let slot = 1;
-    for (let i = 0; i < list.length && slot <= 2; i++) {
+    const activeIndices = new Set();
+    const parsed = [];
+
+    for (let i = 0; i < list.length; i++) {
       const gp = list[i];
-      if (!gp || !gp.connected) continue;
+      if (!gp || !gp.connected || !gp.buttons || gp.buttons.length < 4) continue;
+      activeIndices.add(gp.index);
+
       let m = 0;
       const b = gp.buttons;
-      const ax0 = gp.axes[0] || 0, ax1 = gp.axes[1] || 0;
-      if ((b[12] && b[12].pressed) || ax1 < -0.35) m |= BIT.U;
-      if ((b[13] && b[13].pressed) || ax1 > 0.35) m |= BIT.D;
-      if ((b[14] && b[14].pressed) || ax0 < -0.35) m |= BIT.L;
-      if ((b[15] && b[15].pressed) || ax0 > 0.35) m |= BIT.R;
+      const ax = gp.axes || [];
+      const ax0 = ax[0] || 0, ax1 = ax[1] || 0;
+
+      // D-Pad: standard buttons (12..15) + Left Stick (0,1) + Android/Linux HID D-Pad axes (6,7) + POV Hat (9)
+      if (isBtnDown(b, 12) || ax1 < -0.35 || (ax.length > 7 && ax[7] < -0.5)) m |= BIT.U;
+      if (isBtnDown(b, 13) || ax1 > 0.35  || (ax.length > 7 && ax[7] > 0.5))  m |= BIT.D;
+      if (isBtnDown(b, 14) || ax0 < -0.35 || (ax.length > 6 && ax[6] < -0.5)) m |= BIT.L;
+      if (isBtnDown(b, 15) || ax0 > 0.35  || (ax.length > 6 && ax[6] > 0.5))  m |= BIT.R;
+      if (ax.length > 9) m |= decodeHat(ax[9]);
+
+      const isStd = gp.mapping === 'standard';
+      const isAndroidHid = !isStd && b.length >= 12;
+
+      const btnBottom = isBtnDown(b, 0);
+      const btnRight  = isBtnDown(b, 1);
+      const btnLeft   = isAndroidHid ? (isBtnDown(b, 3) || isBtnDown(b, 2)) : isBtnDown(b, 2);
+      const btnTop    = isAndroidHid ? (isBtnDown(b, 4) || (!isBtnDown(b, 2) && isBtnDown(b, 3) ? false : isBtnDown(b, 3))) : isBtnDown(b, 3);
+      const btnL      = isStd ? (isBtnDown(b, 4) || isBtnDown(b, 6)) : (isBtnDown(b, 4) || isBtnDown(b, 6));
+      const btnR      = isStd ? (isBtnDown(b, 5) || isBtnDown(b, 7)) : (isBtnDown(b, 5) || isBtnDown(b, 7));
+      const btnSelect = isStd ? isBtnDown(b, 8) : (isBtnDown(b, 8) || isBtnDown(b, 10));
+      const btnStart  = isStd ? isBtnDown(b, 9) : (isBtnDown(b, 9) || isBtnDown(b, 11));
+
       if (activeEmu === 'SNES') {
-        if (b[1] && b[1].pressed) m |= BIT.A;
-        if (b[0] && b[0].pressed) m |= BIT.B;
-        if (b[3] && b[3].pressed) m |= BIT.X;
-        if (b[2] && b[2].pressed) m |= BIT.Y;
-        if (b[4] && b[4].pressed) m |= BIT.LSH;
-        if (b[5] && b[5].pressed) m |= BIT.RSH;
+        if (btnRight)  m |= BIT.A;
+        if (btnBottom) m |= BIT.B;
+        if (btnTop)    m |= BIT.X;
+        if (btnLeft)   m |= BIT.Y;
+        if (btnL)      m |= BIT.LSH;
+        if (btnR)      m |= BIT.RSH;
       } else if (activeEmu === 'NES') {
-        if (b[1] && b[1].pressed) m |= BIT.A;
-        if ((b[0] && b[0].pressed) || (b[2] && b[2].pressed)) m |= BIT.B;
+        if (btnRight)             m |= BIT.A;
+        if (btnBottom || btnLeft) m |= BIT.B;
       } else {
-        // Console UI Navigation: Xbox A / PS X = A(Confirm), Xbox B / PS O = B(Back), Xbox X = X(Del), Xbox Y = Y(Add)
-        if (b[0] && b[0].pressed) m |= BIT.A;
-        if (b[1] && b[1].pressed) m |= BIT.B;
-        if (b[2] && b[2].pressed) m |= BIT.X;
-        if (b[3] && b[3].pressed) m |= BIT.Y;
-        if (b[4] && b[4].pressed) m |= BIT.LSH;
-        if (b[5] && b[5].pressed) m |= BIT.RSH;
+        // Console UI Navigation: Bottom=A(Confirm), Right=B(Back), Left=X(Del), Top=Y(Add)
+        if (btnBottom) m |= BIT.A;
+        if (btnRight)  m |= BIT.B;
+        if (btnLeft)   m |= BIT.X;
+        if (btnTop)    m |= BIT.Y;
+        if (btnL)      m |= BIT.LSH;
+        if (btnR)      m |= BIT.RSH;
       }
-      if (b[9] && b[9].pressed) m |= BIT.START;
-      if (b[8] && b[8].pressed) m |= BIT.MENU;
-      padGp[slot] = m;
-      if (slot === 1) conn.gp1 = true; else conn.gp2 = true;
-      slot++;
+      if (btnStart)  m |= BIT.START;
+      if (btnSelect) m |= BIT.MENU;
+
+      parsed.push({ idx: gp.index, mask: m });
     }
+
+    // Remove disconnected gamepads from slot map
+    for (const idx of Array.from(gpSlotByIndex.keys())) {
+      if (!activeIndices.has(idx)) gpSlotByIndex.delete(idx);
+    }
+
+    // Assign P1/P2 dynamically to the first gamepads that actually send input (so ghost HID devices never steal P1!)
+    const usedSlots = new Set(gpSlotByIndex.values());
+    for (const item of parsed) {
+      if (item.mask !== 0 && !gpSlotByIndex.has(item.idx)) {
+        if (!usedSlots.has(1)) { gpSlotByIndex.set(item.idx, 1); usedSlots.add(1); }
+        else if (!usedSlots.has(2)) { gpSlotByIndex.set(item.idx, 2); usedSlots.add(2); }
+      }
+    }
+
+    for (const item of parsed) {
+      const sl = gpSlotByIndex.get(item.idx);
+      if (sl === 1) { padGp[1] |= item.mask; conn.gp1 = true; }
+      else if (sl === 2) { padGp[2] |= item.mask; conn.gp2 = true; }
+    }
+    // If gamepads are connected but none pressed yet, still show P1: GAMEPAD on title screen
+    if (!conn.gp1 && parsed.length > 0) conn.gp1 = true;
   }
 
   const keyMap = {
@@ -656,14 +722,22 @@ html,body{
     KeyU: [2, BIT.A], KeyH: [2, BIT.B], KeyO: [2, BIT.X], KeyN: [2, BIT.Y],
     KeyP: [2, BIT.LSH], KeyM: [2, BIT.RSH], KeyB: [2, BIT.START], KeyV: [2, BIT.MENU]
   };
+  const keyFallback = {
+    ArrowUp: [1, BIT.U], ArrowDown: [1, BIT.D], ArrowLeft: [1, BIT.L], ArrowRight: [1, BIT.R],
+    Enter: [1, BIT.START], ' ': [1, BIT.A], x: [1, BIT.A], X: [1, BIT.A], z: [1, BIT.B], Z: [1, BIT.B],
+    s: [1, BIT.X], S: [1, BIT.X], a: [1, BIT.Y], A: [1, BIT.Y], q: [1, BIT.LSH], w: [1, BIT.RSH]
+  };
+  function resolveKey(e) {
+    return keyMap[e.code] || keyFallback[e.key] || null;
+  }
   window.addEventListener('keydown', (e) => {
     SFX.unlock();
-    if (e.code === 'Escape' && activeEmu) { exitEmulator(); return; }
-    const k = keyMap[e.code];
-    if (k && activeEmu !== 'SNES') { e.preventDefault(); padKey[k[0]] |= k[1]; }
+    if ((e.code === 'Escape' || e.key === 'Escape') && activeEmu) { exitEmulator(); return; }
+    const k = resolveKey(e);
+    if (k) { e.preventDefault(); padKey[k[0]] |= k[1]; }
   });
   window.addEventListener('keyup', (e) => {
-    const k = keyMap[e.code];
+    const k = resolveKey(e);
     if (k) padKey[k[0]] &= ~k[1];
   });
   window.addEventListener('blur', () => { padKey[1] = 0; padKey[2] = 0; });
@@ -671,8 +745,8 @@ html,body{
   const pressed = (p, b) => !!((padNow[p] & ~padPrev[p]) & b);
   const anyPressed = (b) => pressed(1, b) || pressed(2, b);
 
-  // ===== 4. CONSOLE GAMES LIBRARY (IndexedDB, 4 MB LIMIT, 2D CARTRIDGE GRID) =====
-  const MAX_STORAGE_BYTES = 4 * 1024 * 1024; // 4.0 MB safe limit
+  // ===== 4. CONSOLE GAMES LIBRARY (ESP32 LittleFS FLASH, SHARED ACROSS PC & TV) =====
+  let espStorage = { total: 2621440, used: 0, free: 2621440 };
   const CAT_ALL = 'ALL';
   const CAT_NES = 'Nintendo (NES)';
   const CAT_SNES = 'Super Nintendo (SNES)';
@@ -725,50 +799,61 @@ html,body{
     return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
   }
 
-  let romDb = null;
-  function openRomDb() {
-    if (romDb) return Promise.resolve(romDb);
-    return new Promise((res, rej) => {
-      const req = indexedDB.open('CeloArcadeROMs', 1);
-      req.onupgradeneeded = () => { req.result.createObjectStore('roms', { keyPath: 'name' }); };
-      req.onsuccess = () => { romDb = req.result; res(romDb); };
-      req.onerror = () => rej(req.error);
+  async function gzipBytes(u8) {
+    if (typeof CompressionStream === 'function') {
+      try {
+        const cs = new CompressionStream('gzip');
+        const writer = cs.writable.getWriter();
+        writer.write(u8);
+        writer.close();
+        const ab = await new Response(cs.readable).arrayBuffer();
+        return { data: new Uint8Array(ab), gz: true };
+      } catch (_) {}
+    }
+    return { data: u8, gz: false };
+  }
+
+  async function listRomsEsp() {
+    const res = await fetch('/api/roms', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    espStorage = {
+      total: Math.max(1, d.total || 2621440),
+      used: d.used || 0,
+      free: d.free || 0
+    };
+    return (d.roms || []).map(it => ({
+      name: it.name,
+      cat: detectCat(it.name),
+      size: it.size || 0,
+      gz: !!it.gz
+    }));
+  }
+
+  function uploadRomEsp(name, u8, onProg) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const pack = await gzipBytes(u8);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `/api/roms?name=${encodeURIComponent(name)}&gz=${pack.gz ? 1 : 0}`);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProg) onProg(Math.round((e.loaded / e.total) * 100));
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) resolve(true);
+          else if (xhr.status === 400 || xhr.status === 413) resolve(false);
+          else reject(new Error('HTTP ' + xhr.status));
+        };
+        xhr.onerror = () => reject(new Error('Erro de rede'));
+        xhr.send(pack.data);
+      } catch (err) { reject(err); }
     });
   }
-  async function getTotalUsedBytes() {
-    const all = await listRomsDb();
-    return all.reduce((sum, it) => sum + (it.size || 0), 0);
-  }
-  async function saveRomDb(name, u8) {
-    const db = await openRomDb();
-    const cat = detectCat(name);
-    return new Promise((res, rej) => {
-      const tx = db.transaction('roms', 'readwrite');
-      tx.objectStore('roms').put({
-        name, cat, size: u8.byteLength,
-        data: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)
-      });
-      tx.oncomplete = () => res();
-      tx.onerror = () => rej(tx.error);
-    });
-  }
-  async function listRomsDb() {
-    const db = await openRomDb();
-    return new Promise((res, rej) => {
-      const tx = db.transaction('roms', 'readonly');
-      const req = tx.objectStore('roms').getAll();
-      req.onsuccess = () => res(req.result || []);
-      req.onerror = () => rej(req.error);
-    });
-  }
-  async function deleteRomDb(name) {
-    const db = await openRomDb();
-    return new Promise((res, rej) => {
-      const tx = db.transaction('roms', 'readwrite');
-      tx.objectStore('roms').delete(name);
-      tx.oncomplete = () => res();
-      tx.onerror = () => rej(tx.error);
-    });
+
+  async function deleteRomEsp(name) {
+    const res = await fetch('/api/roms/delete?name=' + encodeURIComponent(name), { method: 'POST' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   }
 
   function showBanner(msg, ms = 0) {
@@ -784,18 +869,19 @@ html,body{
       if (cat === CAT_NES) { nesBytes += it.size || 0; nesCnt++; }
       else { snesBytes += it.size || 0; snesCnt++; }
     });
-    const total = nesBytes + snesBytes;
-    const pct = Math.min(100, (total / MAX_STORAGE_BYTES) * 100);
-    const nesPct = Math.min(100, (nesBytes / MAX_STORAGE_BYTES) * 100);
-    const snesPct = Math.min(100 - nesPct, (snesBytes / MAX_STORAGE_BYTES) * 100);
-    const free = Math.max(0, MAX_STORAGE_BYTES - total);
-    const freeSnes = Math.floor(free / (512 * 1024)); // ~512 KB avg SNES (SMW/SMK)
-    const freeNes = Math.floor(free / (256 * 1024));  // ~256 KB avg NES
+    const cap = Math.max(1, espStorage.total || 2621440);
+    const total = Math.max(nesBytes + snesBytes, espStorage.used || 0);
+    const pct = Math.min(100, (total / cap) * 100);
+    const nesPct = Math.min(100, (nesBytes / cap) * 100);
+    const snesPct = Math.min(100 - nesPct, (snesBytes / cap) * 100);
+    const free = Math.max(0, cap - total);
+    const freeSnes = Math.floor(free / (350 * 1024)); // ~350 KB avg gzipped SNES
+    const freeNes = Math.floor(free / (200 * 1024));  // ~200 KB avg gzipped NES
 
     document.getElementById('cntAll').textContent = nesCnt + snesCnt;
     document.getElementById('cntNes').textContent = nesCnt;
     document.getElementById('cntSnes').textContent = snesCnt;
-    document.getElementById('stUsed').textContent = `${(total / 1048576).toFixed(2)} / 4.00 MB`;
+    document.getElementById('stUsed').textContent = `${(total / 1048576).toFixed(2)} / ${(cap / 1048576).toFixed(2)} MB`;
     document.getElementById('stTop').classList.toggle('warn', pct >= 85);
     document.getElementById('barNes').style.width = nesPct.toFixed(2) + '%';
     document.getElementById('barSnes').style.width = snesPct.toFixed(2) + '%';
@@ -884,11 +970,11 @@ html,body{
 
   async function refreshRomLibrary() {
     try {
-      cachedRoms = await listRomsDb();
+      cachedRoms = await listRomsEsp();
       updateStorageUI(cachedRoms);
       renderRomGrid();
     } catch (_) {
-      romGrid.innerHTML = '<div style="padding:20px;font-weight:900">Erro ao ler biblioteca local.</div>';
+      romGrid.innerHTML = '<div style="padding:20px;font-weight:900">Erro ao ler memória do ESP32.</div>';
     }
   }
 
@@ -930,7 +1016,7 @@ html,body{
     pendingDelete = null;
     delModal.classList.remove('show');
     if (yes && target) {
-      await deleteRomDb(target);
+      await deleteRomEsp(target);
       SFX.select();
       await refreshRomLibrary();
     }
@@ -941,16 +1027,21 @@ html,body{
   async function handlePcRomFiles(fileList) {
     if (!fileList || !fileList.length) return;
     closeAddModal();
-    let used = await getTotalUsedBytes();
     let added = 0, skipped = 0;
     for (const f of fileList) {
       if (!/\.(nes|sfc|smc)$/i.test(f.name)) continue;
-      if (used + f.size > MAX_STORAGE_BYTES) { skipped++; continue; }
-      const ab = await f.arrayBuffer();
-      await saveRomDb(f.name, new Uint8Array(ab));
-      used += f.size;
-      added++;
+      try {
+        showBanner(tr().rxMsg(cleanRomTitle(f.name), 0));
+        const ab = await f.arrayBuffer();
+        const ok = await uploadRomEsp(f.name, new Uint8Array(ab), (pct) => {
+          showBanner(tr().rxMsg(cleanRomTitle(f.name), pct));
+        });
+        if (ok) added++; else skipped++;
+      } catch (_) {
+        skipped++;
+      }
     }
+    rxBanner.classList.remove('show');
     await refreshRomLibrary();
     if (skipped > 0) {
       showBanner(tr().limHit(added, skipped), 4500);
@@ -1004,7 +1095,7 @@ html,body{
   function syncSnesInputs() {
     if (typeof window.updateInputSuperNintendo !== 'function') return;
     for (let p = 1; p <= 2; p++) {
-      const mask = padNet[p] | padGp[p];
+      const mask = padNet[p] | padGp[p] | padKey[p];
       const prev = emuPrevMask[p];
       if (mask !== prev) {
         const keys = p === 1 ? SNES_P1_KEYS : SNES_P2_KEYS;
@@ -1092,6 +1183,12 @@ html,body{
     const isNes = (item.cat || detectCat(item.name)) === CAT_NES;
     showBanner(isNes ? 'Carregando Nintendo (NES)...' : 'Carregando Super Nintendo (SNES)...');
     try {
+      let romBuf = item.data;
+      if (!romBuf) {
+        const res = await fetch('/api/roms/file?name=' + encodeURIComponent(item.name), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Falha ao baixar ROM do ESP32 (HTTP ' + res.status + ')');
+        romBuf = await res.arrayBuffer();
+      }
       await loadScript(isNes ? '/nes.min.js' : '/snes.min.js');
       rxBanner.classList.remove('show');
       gamesView.classList.remove('show');
@@ -1100,7 +1197,7 @@ html,body{
       emuPrevMask[1] = 0; emuPrevMask[2] = 0; exitHoldMs = 0;
 
       if (isNes) {
-        startNesEmu(item.data);
+        startNesEmu(romBuf);
       } else {
         emuBox.innerHTML = '';
         activeEmu = 'SNES';
@@ -1108,12 +1205,14 @@ html,body{
         window.embedSuperNintendo({
           container: 'emuBox',
           name: item.name,
-          rom: item.data,
+          rom: romBuf,
           soundEnabled: SFX.isOn(),
           showMobileControls: false,
           backText: 'SAIR', soundText: 'SOM', loadText: 'CARREGAR', saveText: 'SALVAR',
           player1: SNES_P1_KEYS, player2: SNES_P2_KEYS
         });
+        window.SUPERNINTENDO_GAME_RUNNING = true;
+        try { window.focus(); } catch (_) {}
       }
     } catch (err) {
       showBanner('Erro ao iniciar emulador: ' + (err && err.message ? err.message : err), 3500);
@@ -1157,47 +1256,13 @@ html,body{
           showPadQR = false;
           SFX.blip();
         }
+      } else if (m === 'ROMS:CHANGED') {
+        if (gamesView.classList.contains('show')) {
+          await refreshRomLibrary();
+        }
       } else if (m.startsWith('P:')) {
         const pts = m.split(':');
         conn.p1 = pts[1] === '1'; conn.p2 = pts[2] === '1';
-      } else if (m.startsWith('M:S:')) {
-        const rest = m.slice(4), sep = rest.indexOf(':');
-        const total = parseInt(rest.slice(0, sep), 10) || 0;
-        const name = rest.slice(sep + 1) || 'jogo.sfc';
-        const used = await getTotalUsedBytes();
-        if (used + total * 2048 > MAX_STORAGE_BYTES) {
-          if (ws && ws.readyState === 1) ws.send('A:FULL');
-          closeAddModal();
-          gamesView.classList.add('show');
-          showBanner('Limite de 4 MB atingido! Delete algum jogo (X) para enviar outro.', 4000);
-          return;
-        }
-        rxRom = { name, total, chunks: new Array(total), received: 0 };
-        closeAddModal();
-        showPadQR = false;
-        gamesView.classList.add('show');
-        showBanner(`Recebendo do celular: ${cleanRomTitle(name)} (0%)...`);
-        if (ws && ws.readyState === 1) ws.send('A:S');
-      } else if (m.startsWith('M:C:') && rxRom) {
-        const rest = m.slice(4), sep = rest.indexOf(':');
-        const idx = parseInt(rest.slice(0, sep), 10);
-        rxRom.chunks[idx] = b64ToU8(rest.slice(sep + 1));
-        rxRom.received++;
-        if (idx % 6 === 0 || rxRom.received === rxRom.total) {
-          const pct = Math.round((rxRom.received / Math.max(1, rxRom.total)) * 100);
-          showBanner(`Recebendo do celular: ${cleanRomTitle(rxRom.name)} (${pct}%)...`);
-        }
-        if (ws && ws.readyState === 1) ws.send('A:' + idx);
-      } else if (m.startsWith('M:E:') && rxRom) {
-        const cur = rxRom; rxRom = null;
-        let totalLen = 0;
-        for (const c of cur.chunks) if (c) totalLen += c.length;
-        const full = new Uint8Array(totalLen);
-        let off = 0;
-        for (const c of cur.chunks) if (c) { full.set(c, off); off += c.length; }
-        await saveRomDb(cur.name, full);
-        await refreshRomLibrary();
-        launchRom({ name: cur.name, cat: detectCat(cur.name), size: full.byteLength, data: full.buffer });
       }
     };
     ws.onclose = () => setTimeout(connectWS, 1500);

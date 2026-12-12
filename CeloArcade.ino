@@ -2,8 +2,7 @@
 #include <WiFi.h>
 #include <Preferences.h>
 #include <ESPmDNS.h>
-#include <ArduinoOTA.h>
-#include <Update.h>
+#include <LittleFS.h>
 #include <esp_http_server.h>
 #include <unistd.h>
 #include "web_assets.h"
@@ -59,6 +58,7 @@ static bool restart_pending = false;
 static uint32_t restart_at_ms = 0;
 static String active_pad_mode = "MODE:ARCADE";
 static String active_lang = "LANG:pt";
+static bool fs_ready = false;
 
 struct WsAsyncMsg {
   int fd;
@@ -109,6 +109,12 @@ static void broadcast_players_to_tvs() {
   snprintf(buf, sizeof(buf), "P:%d:%d", (p1_fd >= 0) ? 1 : 0, (p2_fd >= 0) ? 1 : 0);
   for (int i = 0; i < MAX_TV_CLIENTS; i++) {
     if (tv_fds[i] >= 0) ws_send_text(tv_fds[i], buf);
+  }
+}
+
+static void broadcast_roms_changed() {
+  for (int i = 0; i < MAX_TV_CLIENTS; i++) {
+    if (tv_fds[i] >= 0) ws_send_text(tv_fds[i], "ROMS:CHANGED");
   }
 }
 
@@ -427,53 +433,237 @@ static esp_err_t ws_handler(httpd_req_t* req) {
   return ESP_OK;
 }
 
-static esp_err_t ota_post_handler(httpd_req_t* req) {
+static String query_param(httpd_req_t* req, const char* key) {
+  size_t qlen = httpd_req_get_url_query_len(req);
+  if (qlen == 0 || qlen > 384) return "";
+  char qbuf[386];
+  if (httpd_req_get_url_query_str(req, qbuf, sizeof(qbuf)) != ESP_OK) return "";
+  return form_field(String(qbuf), key);
+}
+
+static String sanitize_rom_name(const String& raw) {
+  String s = raw;
+  int slash = s.lastIndexOf('/');
+  if (slash >= 0) s = s.substring(slash + 1);
+  int bslash = s.lastIndexOf('\\');
+  if (bslash >= 0) s = s.substring(bslash + 1);
+  s.trim();
+  if (s.endsWith(".gz") || s.endsWith(".GZ")) s = s.substring(0, s.length() - 3);
+
+  int dot = s.lastIndexOf('.');
+  if (dot <= 0) return "";
+  String base = s.substring(0, dot);
+  String ext = s.substring(dot);
+  ext.toLowerCase();
+  if (ext != ".nes" && ext != ".sfc" && ext != ".smc") return "";
+
+  String clean;
+  clean.reserve(48);
+  for (size_t i = 0; i < base.length() && clean.length() < 44; i++) {
+    char c = base[i];
+    if (static_cast<uint8_t>(c) < 0x20 || static_cast<uint8_t>(c) > 0x7E) continue;
+    if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+      clean += '_';
+    } else {
+      clean += c;
+    }
+  }
+  clean.trim();
+  if (clean.length() == 0) clean = "game";
+  return clean + ext;
+}
+
+static esp_err_t roms_list_get_handler(httpd_req_t* req) {
+  if (!fs_ready) {
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "LittleFS indisponivel");
+    return ESP_FAIL;
+  }
+  size_t total = LittleFS.totalBytes();
+  size_t used = LittleFS.usedBytes();
+  size_t free_b = (total > used) ? (total - used) : 0;
+
+  String json = "{\"total\":" + String(total) + ",\"used\":" + String(used) + ",\"free\":" + String(free_b) + ",\"roms\":[";
+  bool first = true;
+  File dir = LittleFS.open("/r");
+  if (dir && dir.isDirectory()) {
+    File f = dir.openNextFile();
+    while (f) {
+      if (!f.isDirectory()) {
+        String fname = String(f.name());
+        int sl = fname.lastIndexOf('/');
+        if (sl >= 0) fname = fname.substring(sl + 1);
+        bool isGz = fname.endsWith(".gz");
+        String disp = isGz ? fname.substring(0, fname.length() - 3) : fname;
+        String lower = disp;
+        lower.toLowerCase();
+        if (lower.endsWith(".nes") || lower.endsWith(".sfc") || lower.endsWith(".smc")) {
+          if (!first) json += ",";
+          first = false;
+          json += "{\"name\":\"" + json_escape(disp) + "\",\"size\":" + String(f.size()) + ",\"gz\":" + (isGz ? "true" : "false") + "}";
+        }
+      }
+      f.close();
+      f = dir.openNextFile();
+    }
+    dir.close();
+  }
+  json += "]}";
+
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  return httpd_resp_send(req, json.c_str(), json.length());
+}
+
+static esp_err_t roms_upload_post_handler(httpd_req_t* req) {
+  if (!fs_ready) {
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "LittleFS indisponivel");
+    return ESP_FAIL;
+  }
+  String name = sanitize_rom_name(query_param(req, "name"));
+  if (name.length() == 0) {
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Nome de ROM invalido");
+    return ESP_FAIL;
+  }
+  bool isGz = (query_param(req, "gz") == "1");
   int remaining = req->content_len;
   if (remaining <= 0) {
     httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Arquivo vazio");
     return ESP_FAIL;
   }
-  if (!Update.begin(remaining)) {
-    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Espaco insuficiente");
+
+  String pathRaw = "/r/" + name;
+  String pathGz = pathRaw + ".gz";
+  if (LittleFS.exists(pathRaw)) LittleFS.remove(pathRaw);
+  if (LittleFS.exists(pathGz)) LittleFS.remove(pathGz);
+
+  size_t total = LittleFS.totalBytes();
+  size_t used = LittleFS.usedBytes();
+  size_t free_b = (total > used) ? (total - used) : 0;
+  if (static_cast<size_t>(remaining) + 8192 > free_b) {
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Espaco insuficiente no ESP32");
     return ESP_FAIL;
   }
 
-  uint8_t buf[1024];
+  String targetPath = isGz ? pathGz : pathRaw;
+  File f = LittleFS.open(targetPath, FILE_WRITE);
+  if (!f) {
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao criar arquivo");
+    return ESP_FAIL;
+  }
+
+  uint8_t buf[2048];
+  size_t written = 0;
+  bool ok = true;
   while (remaining > 0) {
     int to_read = remaining > static_cast<int>(sizeof(buf)) ? static_cast<int>(sizeof(buf)) : remaining;
     int r = httpd_req_recv(req, reinterpret_cast<char*>(buf), to_read);
     if (r == HTTPD_SOCK_ERR_TIMEOUT) continue;
     if (r <= 0) {
-      Update.abort();
-      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao receber");
-      return ESP_FAIL;
+      ok = false;
+      break;
     }
-    if (Update.write(buf, r) != static_cast<size_t>(r)) {
-      Update.abort();
-      httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao gravar Flash");
-      return ESP_FAIL;
+    if (f.write(buf, r) != static_cast<size_t>(r)) {
+      ok = false;
+      break;
     }
+    written += r;
     remaining -= r;
   }
+  f.close();
 
-  if (!Update.end(true)) {
-    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Erro na verificacao");
+  if (!ok) {
+    LittleFS.remove(targetPath);
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Falha ao gravar ROM na Flash");
     return ESP_FAIL;
   }
 
-  httpd_resp_set_type(req, "text/plain");
-  httpd_resp_sendstr(req, "OK");
-  restart_pending = true;
-  restart_at_ms = millis() + 800;
-  return ESP_OK;
+  Serial.printf("[ROM] Salva na Flash: %s (%u bytes)\n", targetPath.c_str(), static_cast<unsigned>(written));
+  broadcast_roms_changed();
+
+  String resp = "{\"ok\":true,\"name\":\"" + json_escape(name) + "\",\"size\":" + String(written)
+    + ",\"used\":" + String(LittleFS.usedBytes()) + ",\"total\":" + String(LittleFS.totalBytes()) + "}";
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  return httpd_resp_send(req, resp.c_str(), resp.length());
+}
+
+static esp_err_t roms_file_get_handler(httpd_req_t* req) {
+  if (!fs_ready) {
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "LittleFS indisponivel");
+    return ESP_FAIL;
+  }
+  String name = sanitize_rom_name(query_param(req, "name"));
+  if (name.length() == 0) {
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Nome invalido");
+    return ESP_FAIL;
+  }
+  String pathGz = "/r/" + name + ".gz";
+  String pathRaw = "/r/" + name;
+  bool isGz = false;
+  File f;
+  if (LittleFS.exists(pathGz)) {
+    f = LittleFS.open(pathGz, FILE_READ);
+    isGz = true;
+  } else if (LittleFS.exists(pathRaw)) {
+    f = LittleFS.open(pathRaw, FILE_READ);
+  }
+  if (!f) {
+    httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "ROM nao encontrada");
+    return ESP_FAIL;
+  }
+
+  httpd_resp_set_type(req, "application/octet-stream");
+  if (isGz) httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+
+  char buf[2048];
+  esp_err_t err = ESP_OK;
+  while (f.available()) {
+    size_t n = f.read(reinterpret_cast<uint8_t*>(buf), sizeof(buf));
+    if (n == 0) break;
+    err = httpd_resp_send_chunk(req, buf, n);
+    if (err != ESP_OK) break;
+  }
+  f.close();
+  if (err == ESP_OK) {
+    err = httpd_resp_send_chunk(req, nullptr, 0);
+  }
+  return err;
+}
+
+static esp_err_t roms_delete_post_handler(httpd_req_t* req) {
+  if (!fs_ready) {
+    httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "LittleFS indisponivel");
+    return ESP_FAIL;
+  }
+  String name = sanitize_rom_name(query_param(req, "name"));
+  if (name.length() == 0) {
+    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Nome invalido");
+    return ESP_FAIL;
+  }
+  String pathRaw = "/r/" + name;
+  String pathGz = pathRaw + ".gz";
+  bool removed = false;
+  if (LittleFS.exists(pathGz)) removed = LittleFS.remove(pathGz) || removed;
+  if (LittleFS.exists(pathRaw)) removed = LittleFS.remove(pathRaw) || removed;
+
+  if (removed) {
+    Serial.printf("[ROM] Deletada da Flash: %s\n", name.c_str());
+    broadcast_roms_changed();
+  }
+  String resp = "{\"ok\":" + String(removed ? "true" : "false")
+    + ",\"used\":" + String(LittleFS.usedBytes()) + ",\"total\":" + String(LittleFS.totalBytes()) + "}";
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  return httpd_resp_send(req, resp.c_str(), resp.length());
 }
 
 static void start_server() {
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.max_open_sockets = 7;
-  config.max_uri_handlers = 12;
-  config.recv_wait_timeout = 15;
-  config.send_wait_timeout = 15;
+  config.max_uri_handlers = 18;
+  config.recv_wait_timeout = 30;
+  config.send_wait_timeout = 30;
   config.lru_purge_enable = true;
   config.stack_size = 8192;
   config.close_fn = on_socket_close;
@@ -493,7 +683,10 @@ static void start_server() {
   static const httpd_uri_t uri_scan = { "/api/scan", HTTP_GET, scan_get_handler, nullptr, false, false, nullptr };
   static const httpd_uri_t uri_wpost = { "/api/wifi", HTTP_POST, wifi_post_handler, nullptr, false, false, nullptr };
   static const httpd_uri_t uri_info = { "/api/info", HTTP_GET, info_get_handler, nullptr, false, false, nullptr };
-  static const httpd_uri_t uri_ota_post = { "/api/ota", HTTP_POST, ota_post_handler, nullptr, false, false, nullptr };
+  static const httpd_uri_t uri_roms_list = { "/api/roms", HTTP_GET, roms_list_get_handler, nullptr, false, false, nullptr };
+  static const httpd_uri_t uri_roms_post = { "/api/roms", HTTP_POST, roms_upload_post_handler, nullptr, false, false, nullptr };
+  static const httpd_uri_t uri_roms_file = { "/api/roms/file", HTTP_GET, roms_file_get_handler, nullptr, false, false, nullptr };
+  static const httpd_uri_t uri_roms_del  = { "/api/roms/delete", HTTP_POST, roms_delete_post_handler, nullptr, false, false, nullptr };
   static const httpd_uri_t uri_ws = { "/ws", HTTP_GET, ws_handler, nullptr, true, false, nullptr };
 
   httpd_register_uri_handler(server, &uri_root);
@@ -506,9 +699,12 @@ static void start_server() {
   httpd_register_uri_handler(server, &uri_scan);
   httpd_register_uri_handler(server, &uri_wpost);
   httpd_register_uri_handler(server, &uri_info);
-  httpd_register_uri_handler(server, &uri_ota_post);
+  httpd_register_uri_handler(server, &uri_roms_list);
+  httpd_register_uri_handler(server, &uri_roms_post);
+  httpd_register_uri_handler(server, &uri_roms_file);
+  httpd_register_uri_handler(server, &uri_roms_del);
   httpd_register_uri_handler(server, &uri_ws);
-  Serial.println("[HTTP] Servidor Web + WebSocket iniciado na porta 80");
+  Serial.println("[HTTP] Servidor Web + WebSocket + LittleFS ROMs iniciado na porta 80");
 }
 
 static bool try_connect_sta(const String& ssid, const String& pass, const String& staticIpStr, uint32_t timeoutMs) {
@@ -581,23 +777,16 @@ static void start_wifi() {
   Serial.printf("[WiFi] Controle: http://%s/controle\n", active_ip.c_str());
 }
 
-static void start_ota() {
-  ArduinoOTA.setHostname("celoarcade");
-  ArduinoOTA.onStart([]() {
-    Serial.println("[OTA] Iniciando atualizacao via Wi-Fi...");
-  });
-  ArduinoOTA.onEnd([]() {
-    Serial.println("\n[OTA] Concluido! Reiniciando...");
-  });
-  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-    set_led(((millis() / 80) % 2) == 1);
-    (void)progress; (void)total;
-  });
-  ArduinoOTA.onError([](ota_error_t err) {
-    Serial.printf("[OTA] Erro [%u]\n", err);
-  });
-  ArduinoOTA.begin();
-  Serial.println("[OTA] OTA silencioso ativo (ArduinoOTA + /api/ota)");
+static void start_fs() {
+  fs_ready = LittleFS.begin(true);
+  if (fs_ready) {
+    if (!LittleFS.exists("/r")) LittleFS.mkdir("/r");
+    Serial.printf("[FS] LittleFS pronto: %u / %u bytes usados\n",
+                  static_cast<unsigned>(LittleFS.usedBytes()),
+                  static_cast<unsigned>(LittleFS.totalBytes()));
+  } else {
+    Serial.println("[FS] Falha ao montar LittleFS!");
+  }
 }
 
 void setup() {
@@ -609,14 +798,12 @@ void setup() {
   delay(600);
   Serial.println("\n=== CELO ARCADE ===");
 
+  start_fs();
   start_wifi();
   start_server();
-  start_ota();
 }
 
 void loop() {
-  ArduinoOTA.handle();
-
   if (restart_pending && millis() >= restart_at_ms) {
     ESP.restart();
   }

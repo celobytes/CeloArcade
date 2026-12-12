@@ -512,27 +512,23 @@ body.snes .btn-b{
   applyPadLang(lang);
   connect();
 
-  // ===== SEND NES/SNES ROM FROM PHONE TO TV =====
-  function u8ToB64(u8) {
-    let bin = '';
-    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-    return btoa(bin);
-  }
-  function waitAck(timeoutMs = 2000) {
-    return new Promise((resolve) => {
-      let done = false;
-      const timer = setTimeout(() => { if (!done) { done = true; ackResolver = null; resolve(null); } }, timeoutMs);
-      ackResolver = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
-    });
+  // ===== SEND NES/SNES ROM FROM PHONE DIRECTLY TO ESP32 FLASH (LittleFS) =====
+  async function gzipBytes(u8) {
+    if (typeof CompressionStream === 'function') {
+      try {
+        const cs = new CompressionStream('gzip');
+        const writer = cs.writable.getWriter();
+        writer.write(u8);
+        writer.close();
+        const ab = await new Response(cs.readable).arrayBuffer();
+        return { data: new Uint8Array(ab), gz: true };
+      } catch (_) {}
+    }
+    return { data: u8, gz: false };
   }
 
   function triggerRomPicker() {
     if (uploading) return;
-    if (!ws || ws.readyState !== 1) {
-      romStat.textContent = 'Aguarde conectar ao Celo Arcade!';
-      showToast('Aguarde conectar ao Celo Arcade!', 2200);
-      return;
-    }
     romInput.value = '';
     romInput.click();
   }
@@ -563,50 +559,47 @@ body.snes .btn-b{
     romBarWrap.classList.add('show');
     romBar.style.width = '0%';
     try {
-      const buf = new Uint8Array(await file.arrayBuffer());
-      const CHUNK = 2048;
-      const total = Math.ceil(buf.length / CHUNK);
       const safeName = file.name.replace(/[:\r\n]/g, '_');
+      romStat.textContent = `Compactando ${safeName}...`;
+      const raw = new Uint8Array(await file.arrayBuffer());
+      const pack = await gzipBytes(raw);
 
-      romStat.textContent = `Enviando ${safeName} (0%)...`;
-      showToast(`Enviando ${safeName} (0%)...`);
-      const pStart = waitAck(2500);
-      ws.send(`M:S:${total}:${safeName}`);
-      const okStart = await pStart;
-      if (okStart === null) {
-        romStat.textContent = 'Abra o Celo Arcade na TV/PC primeiro!';
-        showToast('Abra o Celo Arcade na TV/PC primeiro!', 3000);
-        uploading = false;
-        return;
-      }
-      if (okStart === 'FULL') {
-        romStat.textContent = 'Armazenamento cheio na TV! Delete algum jogo.';
-        showToast('Armazenamento cheio! Delete algum jogo.', 3000);
-        uploading = false;
-        return;
-      }
+      romStat.textContent = `Salvando no ESP32: ${safeName} (0%)...`;
+      showToast(`Salvando no ESP32: ${safeName} (0%)...`);
 
-      for (let i = 0; i < total; i++) {
-        const slice = buf.subarray(i * CHUNK, Math.min(buf.length, (i + 1) * CHUNK));
-        const p = waitAck(2500);
-        ws.send(`M:C:${i}:${u8ToB64(slice)}`);
-        await p;
-        if (i % 6 === 0 || i === total - 1) {
-          const pct = Math.round(((i + 1) / total) * 100);
-          romBar.style.width = pct + '%';
-          romStat.textContent = `Enviando ${safeName} (${pct}%)...`;
-          showToast(`Enviando ${safeName} (${pct}%)...`);
-        }
+      const status = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `/api/roms?name=${encodeURIComponent(safeName)}&gz=${pack.gz ? 1 : 0}`);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            romBar.style.width = pct + '%';
+            romStat.textContent = `Salvando no ESP32: ${safeName} (${pct}%)...`;
+            showToast(`Salvando no ESP32: ${safeName} (${pct}%)...`);
+          }
+        };
+        xhr.onload = () => resolve(xhr.status);
+        xhr.onerror = () => reject(new Error('Erro de rede'));
+        xhr.send(pack.data);
+      });
+
+      if (status === 400 || status === 413) {
+        romStat.textContent = 'Memória do ESP32 cheia! Delete algum jogo na TV.';
+        showToast('Memória do ESP32 cheia! Delete algum jogo.', 3200);
+      } else if (status >= 200 && status < 300) {
+        romBar.style.width = '100%';
+        setSnesMode(!/\.nes$/i.test(safeName));
+        vibrate([30, 40, 30]);
+        romStat.textContent = `Salvo na memória do ESP32: ${safeName}!`;
+        showToast('ROM salva no ESP32! Já aparece na TV!', 2800);
+        setTimeout(() => { romScreen.classList.remove('show'); }, 900);
+      } else {
+        throw new Error('HTTP ' + status);
       }
-      ws.send(`M:E:${safeName}`);
-      setSnesMode(!/\.nes$/i.test(safeName));
-      vibrate([30, 40, 30]);
-      romStat.textContent = `Enviado: ${safeName}! Pode jogar!`;
-      showToast('ROM enviada! Bom jogo!', 2600);
-      setTimeout(() => { romScreen.classList.remove('show'); }, 900);
     } catch (_) {
-      romStat.textContent = 'Erro ao enviar ROM!';
-      showToast('Erro ao enviar ROM!', 2500);
+      romStat.textContent = 'Erro ao salvar ROM no ESP32!';
+      showToast('Erro ao salvar ROM no ESP32!', 2500);
     }
     uploading = false;
   });
